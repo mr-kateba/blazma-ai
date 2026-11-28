@@ -46,10 +46,10 @@ function toRelease(json) {
 // `prerelease: true`), while the release GitHub marks "latest" is a
 // versioned one (e.g. v0.5.0, make-release.yml) without Windows archives.
 // So take the newest non-draft release that has usable Windows assets.
-async function findRelease(nvidia) {
+async function findRelease(nvidia, kind = 'auto') {
   const recent = await githubJson(`${RELEASES_API}?per_page=15`);
   const releases = (Array.isArray(recent) ? recent : []).filter((r) => !r.draft).map(toRelease);
-  const usable = releases.find((r) => planVariants(r.assets, nvidia).length);
+  const usable = releases.find((r) => planVariants(r.assets, nvidia, kind).length);
   if (usable) return usable;
   throw new AppError(
     'engine-no-asset',
@@ -57,9 +57,36 @@ async function findRelease(nvidia) {
   );
 }
 
+// The builds of llama.cpp a user can choose between (the engines page). Each
+// one is the same program built for a different kind of hardware.
+const KINDS = {
+  cuda: { asset: null, device: /^\s*CUDA\d+:/m },
+  vulkan: { asset: /^llama-.+-bin-win-vulkan-x64\.zip$/, device: /^\s*Vulkan\d+:/m },
+  rocm: { asset: /^llama-.+-bin-win-(?:rocm|hip)[\w.-]*-x64\.zip$/, device: /^\s*(?:ROCm|HIP)\d+:/m },
+  sycl: { asset: /^llama-.+-bin-win-sycl-x64\.zip$/, device: /^\s*SYCL\d+:/m },
+  openvino: { asset: /^llama-.+-bin-win-openvino[\w.-]*-x64\.zip$/, device: null },
+  cpu: { asset: /^llama-.+-bin-win-cpu-x64\.zip$/, device: null },
+};
+
+// One build of a kind from a release (CUDA: the newest the driver runs).
+function variantOf(assets, nvidia, kind) {
+  if (kind === 'cuda') {
+    if (!nvidia || !nvidia.available) return null;
+    return planVariants(assets, nvidia).find((v) => v.kind === 'cuda') || null;
+  }
+  const k = KINDS[kind];
+  const a = k && k.asset ? assets.find((x) => k.asset.test(x.name)) : null;
+  return a ? { id: kind, kind, files: [a] } : null;
+}
+
 // Ordered list of builds to try: newest CUDA the driver supports, older CUDA,
 // then Vulkan, then CPU. Without an NVIDIA GPU only the CPU build is used.
-function planVariants(assets, nvidia) {
+// kind: only that build (chosen on the engines page).
+function planVariants(assets, nvidia, kind = 'auto') {
+  if (kind && kind !== 'auto') {
+    const v = kind === 'cuda' ? null : variantOf(assets, nvidia, kind);
+    if (kind !== 'cuda') return v ? [v] : [];
+  }
   const variants = [];
 
   if (nvidia && nvidia.available) {
@@ -82,6 +109,7 @@ function planVariants(assets, nvidia) {
     if (vulkan) variants.push({ id: 'vulkan', kind: 'vulkan', files: [vulkan] });
   }
 
+  if (kind === 'cuda') return variants.filter((v) => v.kind === 'cuda');
   const cpu = assets.find((a) => /^llama-.+-bin-win-cpu-x64\.zip$/.test(a.name));
   if (cpu) variants.push({ id: 'cpu', kind: 'cpu', files: [cpu] });
   return variants;
@@ -144,8 +172,8 @@ async function testVariant(exeDir, variant) {
   const r = await run(path.join(exeDir, EXE_NAME), ['--list-devices'], { cwd: exeDir, timeoutMs: 60000 });
   const out = `${r.stdout}\n${r.stderr}`;
   let ok = r.ok;
-  if (variant.kind === 'cuda') ok = ok && /^\s*CUDA\d+:/m.test(out);
-  if (variant.kind === 'vulkan') ok = ok && /^\s*Vulkan\d+:/m.test(out);
+  const device = KINDS[variant.kind] && KINDS[variant.kind].device;
+  if (device) ok = ok && device.test(out);
   return { ok, output: out.trim() };
 }
 
@@ -163,8 +191,8 @@ function installedEngine() {
 
 // Downloads and tests the builds of one release in order, keeping the first
 // that works. current.json changes only after a build passes its test.
-async function installRelease(release, nvidia, onProgress) {
-  const variants = planVariants(release.assets, nvidia);
+async function installRelease(release, nvidia, onProgress, kind = 'auto') {
+  const variants = planVariants(release.assets, nvidia, kind);
   const failures = [];
   for (const variant of variants) {
     onProgress({ stage: 'download', variant: variant.id, done: 0, total: 0 });
@@ -188,14 +216,59 @@ async function installRelease(release, nvidia, onProgress) {
   throw new AppError('engine-test-failed', failures.map((f) => `[${f.variant}]\n${f.output}`).join('\n\n'));
 }
 
-async function ensureEngine({ nvidia, onProgress }) {
+// kind: 'auto' (the first build that works here) or one build from the
+// engines page. A build already downloaded is switched to without the internet.
+async function ensureEngine({ nvidia, onProgress, kind = 'auto' }) {
   const installed = installedEngine();
-  if (installed) return installed;
+  if (installed && (kind === 'auto' || installed.kind === kind || installed.kind === 'dev')) return installed;
+  const have = installedEngines().find((e) => e.kind === kind);
+  if (have) {
+    writeJson(currentFile(), { tag: have.tag, variant: have.variant, kind: have.kind, dir: have.dir, fallbackFrom: [] });
+    return installedEngine();
+  }
   if (process.platform !== 'win32') throw new AppError('unsupported-os', process.platform);
 
   onProgress({ stage: 'release' });
+  const release = await findRelease(nvidia, kind);
+  return installRelease(release, nvidia, onProgress, kind);
+}
+
+// Every build on disk (engine/<tag>-<variant>), newest first per kind.
+function installedEngines() {
+  const root = paths.engineRoot();
+  if (!fs.existsSync(root)) return [];
+  const list = [];
+  for (const d of fs.readdirSync(root, { withFileTypes: true })) {
+    const m = /^(b\d+)-(cuda-[\d.]+|vulkan|rocm|sycl|openvino|cpu)$/.exec(d.name);
+    if (!d.isDirectory() || !m) continue;
+    const dir = findExeDir(path.join(root, d.name));
+    if (!dir) continue;
+    const kind = m[2].startsWith('cuda') ? 'cuda' : m[2];
+    list.push({ tag: m[1], variant: m[2], kind, dir, top: path.join(root, d.name) });
+  }
+  list.sort((a, b) => tagNumber(b.tag) - tagNumber(a.tag));
+  return list.filter((e, i) => list.findIndex((x) => x.kind === e.kind) === i);
+}
+
+// Download size of each build in the newest release (for the engines page).
+async function releaseSizes(nvidia) {
   const release = await findRelease(nvidia);
-  return installRelease(release, nvidia, onProgress);
+  const out = { tag: release.tag };
+  for (const kind of Object.keys(KINDS)) {
+    const v = variantOf(release.assets, nvidia, kind);
+    if (v) out[kind] = v.files.reduce((s, f) => s + f.size, 0);
+  }
+  return out;
+}
+
+// Removes a downloaded build that is not the one in use.
+function removeEngine(kind) {
+  const cur = installedEngine();
+  for (const e of installedEngines()) {
+    if (e.kind !== kind) continue;
+    if (cur && path.resolve(cur.dir) === path.resolve(e.dir)) throw new AppError('engine-in-use');
+    fs.rmSync(e.top, { recursive: true, force: true });
+  }
 }
 
 // Release tags are bNNNN; a larger number is newer.
@@ -208,9 +281,11 @@ async function updateEngine({ nvidia, onProgress }) {
   if (installed && installed.kind === 'dev') throw new AppError('engine-dev');
   if (process.platform !== 'win32') throw new AppError('unsupported-os', process.platform);
   onProgress({ stage: 'release' });
-  const release = await findRelease(nvidia);
+  // The same build kind as now (a user who chose Vulkan stays on Vulkan).
+  const kind = installed ? installed.kind : 'auto';
+  const release = await findRelease(nvidia, kind);
   if (installed && tagNumber(release.tag) <= tagNumber(installed.tag)) return { updated: false, tag: installed.tag };
-  const info = await installRelease(release, nvidia, onProgress);
+  const info = await installRelease(release, nvidia, onProgress, kind);
   if (installed && installed.dir) {
     const oldTop = path.join(paths.engineRoot(), `${installed.tag}-${installed.variant}`);
     if (oldTop !== path.join(paths.engineRoot(), `${info.tag}-${info.variant}`)) fs.rmSync(oldTop, { recursive: true, force: true });
@@ -218,4 +293,4 @@ async function updateEngine({ nvidia, onProgress }) {
   return { updated: true, tag: info.tag, variant: info.variant };
 }
 
-module.exports = { ensureEngine, updateEngine, installedEngine, planVariants, findRelease, tagNumber };
+module.exports = { ensureEngine, updateEngine, installedEngine, installedEngines, removeEngine, releaseSizes, planVariants, findRelease, tagNumber, KINDS };

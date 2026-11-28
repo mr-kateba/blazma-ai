@@ -878,6 +878,22 @@ export const en = Object.freeze({
       title: 'This is a vision file (mmproj), not a model',
       hint: 'Choose the model file itself; the vision file next to it is used automatically.',
     },
+    'external-off': {
+      title: 'The program is not running',
+      hint: 'Start the program (Ollama or LM Studio) with its local server on, then try again.',
+    },
+    'external-empty': {
+      title: 'That program has no models',
+      hint: 'Download a model inside the program first, then come back and pick it.',
+    },
+    'external-model': {
+      title: 'The model is not in that program',
+      hint: 'It may have been deleted or renamed. Pick another model from the list.',
+    },
+    'engine-in-use': {
+      title: 'This engine is running now',
+      hint: 'Switch to another engine first, then remove this one.',
+    },
     'engine-dev': {
       title: 'The engine is a local build',
       hint: 'This is a development version; it is not updated from the app.',

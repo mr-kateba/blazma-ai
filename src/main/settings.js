@@ -11,6 +11,10 @@ const DEFAULT_PROMPTS = Object.freeze({
 
 const DEFAULTS = Object.freeze({
   port: 18080,
+  // The engines page: 'auto' (the best llama.cpp build that works here), one
+  // build (cuda, vulkan, rocm, sycl, openvino, cpu), or another program
+  // (ollama, lmstudio: see external.js).
+  engineKind: 'auto',
   contextSize: 8192,
   gpuLayers: -1, // -1 = automatic: llama.cpp --fit keeps what fits on the card, the rest in RAM
   kvCache: 'q8_0', // conversation memory precision: f16 (full), q8_0 (half the memory), q4_0
@@ -18,6 +22,7 @@ const DEFAULTS = Object.freeze({
   speculative: 'off', // 'off' | 'ngram' (no extra model) | 'draft' (a small helper model when there is one)
   modelsDir: '',
   activeModelId: '',
+  lastBuiltinModelId: '', // the last llama.cpp model, to go back to from Ollama / LM Studio
   temperature: null, // null = use the model's recommended value
   apiEnabled: false, // other programs on this computer may use the server (fixed key below)
   apiKey: '',
@@ -57,6 +62,7 @@ const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
 const VALIDATORS = {
   port: (v) => isInt(v, 1024, 65535),
+  engineKind: (v) => ['auto', 'cuda', 'vulkan', 'rocm', 'sycl', 'openvino', 'cpu', 'ollama', 'lmstudio'].includes(v),
   contextSize: (v) => isInt(v, 512, 262144),
   gpuLayers: (v) => isInt(v, -1, 999),
   kvCache: (v) => ['f16', 'q8_0', 'q4_0'].includes(v),
@@ -64,6 +70,7 @@ const VALIDATORS = {
   speculative: (v) => ['off', 'ngram', 'draft'].includes(v),
   modelsDir: (v) => typeof v === 'string',
   activeModelId: (v) => typeof v === 'string',
+  lastBuiltinModelId: (v) => typeof v === 'string',
   temperature: (v) => v === null || (typeof v === 'number' && v >= 0 && v <= 2),
   apiEnabled: (v) => typeof v === 'boolean',
   apiKey: (v) => v === '' || /^bz-[0-9a-f]{48}$/.test(v),
@@ -128,6 +135,8 @@ function load() {
   // 0.2.0: the small speech model writes Arabic badly; everyone moves to
   // turbo once (there was no setting to choose it before).
   if (stored && stored.voiceModel === 'small' && !('voiceLang' in stored)) current.voiceModel = 'turbo';
+  // 1.0: the model to come back to from Ollama / LM Studio.
+  if (!current.lastBuiltinModelId && current.activeModelId && !current.activeModelId.startsWith('ext:')) current.lastBuiltinModelId = current.activeModelId;
   return current;
 }
 

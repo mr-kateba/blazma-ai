@@ -62,6 +62,20 @@ async function detectNvidia() {
   return { available: true, gpus, best, cuda };
 }
 
+// Every graphics card Windows knows (any maker), for choosing the engine:
+// [{ name, vendor: 'nvidia' | 'amd' | 'intel' | 'other' }].
+let videoCache = null;
+async function detectGpus() {
+  if (videoCache) return videoCache;
+  if (process.platform !== 'win32') return (videoCache = []);
+  const r = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }'], { timeoutMs: 15000 });
+  const names = r.ok ? r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [];
+  videoCache = names
+    .filter((n) => !/basic display|remote|virtual|parsec|meta/i.test(n))
+    .map((name) => ({ name, vendor: /nvidia|geforce|rtx|quadro/i.test(name) ? 'nvidia' : /amd|radeon/i.test(name) ? 'amd' : /intel|arc/i.test(name) ? 'intel' : 'other' }));
+  return videoCache;
+}
+
 // ---------- live readings ----------
 
 // Readings we would like, by nvidia-smi query field. Which of these exist is
@@ -226,4 +240,4 @@ async function processVramMB(pid) {
   return null;
 }
 
-module.exports = { findNvidiaSmi, detectNvidia, queryPlan, sampleGpu, GpuStream, temperatureLimits, processVramMB };
+module.exports = { findNvidiaSmi, detectNvidia, detectGpus, queryPlan, sampleGpu, GpuStream, temperatureLimits, processVramMB };

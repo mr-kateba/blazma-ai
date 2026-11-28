@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld(
     getSetupState: () => ipcRenderer.invoke('setup:getState'),
     startSetup: (modelId) => ipcRenderer.invoke('setup:start', String(modelId)),
     retrySetup: () => ipcRenderer.invoke('setup:retry'),
+    enginesList: () => ipcRenderer.invoke('engines:list'),
+    enginesUse: (kind) => ipcRenderer.invoke('engines:use', String(kind)),
+    enginesRemove: (kind) => ipcRenderer.invoke('engines:remove', String(kind)),
+    onEnginesProgress(cb) {
+      const listener = (_e, p) => cb(p);
+      ipcRenderer.on('engines:progress', listener);
+      return () => ipcRenderer.removeListener('engines:progress', listener);
+    },
     modelsList: () => ipcRenderer.invoke('models:list'),
     modelsUse: (id) => ipcRenderer.invoke('models:use', String(id)),
     modelsDelete: (id) => ipcRenderer.invoke('models:delete', String(id)),

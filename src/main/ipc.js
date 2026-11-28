@@ -110,6 +110,68 @@ function registerIpc({ setup, monitor, getWindow }) {
   });
   handle('setup:retry', () => setup.retry());
 
+  // Engines page: the builds of llama.cpp and the other programs (external.js).
+  handle('engines:list', () =>
+    wrap(async () => {
+      const engine = require('./engine');
+      const external = require('./external');
+      const gpus = (setup.state.hardware && setup.state.hardware.gpus) || [];
+      const vendor = setup.nvidia && setup.nvidia.available ? 'nvidia' : (gpus.find((g) => g.vendor !== 'other') || {}).vendor || null;
+      const recommended = vendor === 'nvidia' ? 'cuda' : vendor === 'amd' || vendor === 'intel' ? 'vulkan' : 'cpu';
+      const sizes = await engine.releaseSizes(setup.nvidia).catch(() => ({}));
+      const installed = engine.installedEngines();
+      const cur = engine.installedEngine();
+      const [ollama, lmstudio] = await Promise.all([external.probe('ollama'), external.probe('lmstudio')]);
+      const chosen = settings.get().engineKind;
+      const active = ['ollama', 'lmstudio'].includes(chosen) ? chosen : cur ? cur.kind : null;
+      return {
+        vendor,
+        gpus,
+        recommended,
+        active,
+        latest: sizes.tag || null,
+        builds: Object.keys(engine.KINDS).map((id) => {
+          const have = installed.find((e) => e.kind === id);
+          return { id, size: sizes[id] || null, available: Boolean(sizes[id]) || Boolean(have), installed: Boolean(have), tag: have ? have.tag : null, variant: have ? have.variant : null };
+        }),
+        external: {
+          ollama: { ...ollama, download: external.SERVERS.ollama.download },
+          lmstudio: { ...lmstudio, download: external.SERVERS.lmstudio.download },
+        },
+      };
+    }),
+  );
+  // A llama.cpp build: downloaded if needed, then the model starts on it.
+  handle('engines:use', (kind) =>
+    wrap(async () => {
+      const id = String(kind);
+      if (['ollama', 'lmstudio'].includes(id)) {
+        const p = await setup.refreshExternal(id);
+        if (!p.running) throw new AppError('external-off', require('./external').SERVERS[id].name);
+        if (!p.models.length) throw new AppError('external-empty', require('./external').SERVERS[id].name);
+        const last = settings.get().activeModelId;
+        const pick = last && last.startsWith(`ext:${id}:`) && p.models.includes(last.slice(id.length + 5)) ? last : `ext:${id}:${p.models[0]}`;
+        setup.start(pick);
+        return { started: pick };
+      }
+      const engine = require('./engine');
+      if (!engine.KINDS[id]) throw new AppError('engine-release', id);
+      // Downloaded and tested first, while the current model keeps running:
+      // a build that does not work here (no driver for it) changes nothing.
+      const send = (p) => {
+        const w = getWindow();
+        if (w && !w.isDestroyed()) w.webContents.send('engines:progress', { kind: id, ...p });
+      };
+      await engine.ensureEngine({ nvidia: setup.nvidia, kind: id, onProgress: send });
+      settings.update({ engineKind: id });
+      const model = settings.get().activeModelId;
+      const builtin = model && !model.startsWith('ext:') ? model : settings.get().lastBuiltinModelId || setup.state.recommendedId;
+      if (builtin) setup.start(builtin);
+      return { started: builtin };
+    }),
+  );
+  handle('engines:remove', (kind) => wrap(() => require('./engine').removeEngine(String(kind))));
+
   // Models page.
   handle('models:list', () => setup.refreshModels());
   handle('models:use', (id) => setup.start(String(id)));

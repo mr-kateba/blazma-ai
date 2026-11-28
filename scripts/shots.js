@@ -32,7 +32,7 @@ fs.mkdirSync(outDir, { recursive: true });
     console.log('shot', name);
   };
   const ctx = { app, win, shot, log: (...a) => console.log(...a) };
-  for (let i = 0; i < 600 && (await win.evaluate(() => window.blazma.getSetupState().then((s) => s.phase))) !== 'ready'; i++) await win.waitForTimeout(500);
+  for (let i = 0; i < 600 && !['ready', 'error'].includes(await win.evaluate(() => window.blazma.getSetupState().then((s) => s.phase))); i++) await win.waitForTimeout(500);
   console.log('phase', await win.evaluate(() => window.blazma.getSetupState().then((s) => s.phase)));
   const list = steps.length ? steps : ['pages'];
   for (const s of list) {

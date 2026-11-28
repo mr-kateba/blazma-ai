@@ -12,8 +12,9 @@ const { EventEmitter } = require('node:events');
 const { net } = require('electron');
 const settings = require('./settings');
 const models = require('./models');
-const { detectNvidia } = require('./hardware/gpu');
+const { detectNvidia, detectGpus } = require('./hardware/gpu');
 const { ensureEngine, updateEngine, installedEngine } = require('./engine');
+const external = require('./external');
 const { LlamaServer, isPortFree, pickPort, cleanupOrphan } = require('./server');
 const { freeBytes } = require('./download');
 const { toAppError, AppError } = require('./errors');
@@ -26,6 +27,8 @@ class Setup extends EventEmitter {
   constructor() {
     super();
     this.server = new LlamaServer();
+    this.proxy = new external.ExternalProxy();
+    this.externalModels = []; // [{ kind, name }] from Ollama / LM Studio while one is the engine
     this.nvidia = null;
     this.port = null;
     this.runId = 0;
@@ -67,6 +70,7 @@ class Setup extends EventEmitter {
   async init() {
     await cleanupOrphan();
     this.nvidia = await detectNvidia();
+    const gpus = await detectGpus().catch(() => []);
     const recommended = models.recommend(this.nvidia);
     this.update({
       hardware: {
@@ -79,13 +83,14 @@ class Setup extends EventEmitter {
             }
           : null,
         ramMB: Math.round(os.totalmem() / 1024 / 1024),
+        gpus,
       },
       models: this.modelList(),
       recommendedId: recommended ? recommended.id : null,
     });
 
     const active = settings.get().activeModelId;
-    if (active && models.findModel(active)) this.start(active);
+    if (active && (models.findModel(active) || isExternalId(active))) this.start(active);
     else this.update({ phase: 'choose' });
   }
 
@@ -100,6 +105,10 @@ class Setup extends EventEmitter {
   }
 
   modelList() {
+    return [...this.builtinModels(), ...this.externalModels.map((m) => externalEntry(m.kind, m.name))];
+  }
+
+  builtinModels() {
     const manifest = models.manifest();
     const vram = this.nvidia && this.nvidia.available ? this.nvidia.best.vramMB : 0;
     // Catalog texts in the interface language (noteEn etc. when English).
@@ -159,17 +168,22 @@ class Setup extends EventEmitter {
   }
 
   async start(modelId) {
+    if (isExternalId(modelId)) return this.startExternal(modelId);
     const model = models.findModel(modelId);
     if (!model) return;
     const run = ++this.runId;
     this.clearTimers();
     await this.server.stop();
+    await this.proxy.stop();
     if (run !== this.runId) return;
+    // Ollama / LM Studio was the engine and a built-in model is chosen: back to llama.cpp.
+    if (['ollama', 'lmstudio'].includes(settings.get().engineKind)) settings.update({ engineKind: 'auto' });
 
     this.update({ phase: 'engine', modelId, error: null, progress: null });
     try {
       const engine = await ensureEngine({
         nvidia: this.nvidia,
+        kind: settings.get().engineKind,
         onProgress: (p) => run === this.runId && this.update({ progress: p }),
       });
       if (run !== this.runId) return;
@@ -181,7 +195,7 @@ class Setup extends EventEmitter {
       // A model already on this computer (a GGUF file, or Ollama's copy).
       if (model.local) {
         if (!fs.existsSync(model.path)) throw new AppError('local-missing', model.path);
-        settings.update({ activeModelId: modelId });
+        settings.update({ activeModelId: modelId, lastBuiltinModelId: modelId });
         this.entry = null; // nothing to verify against a download
         this.localActive = true;
         await this.launch(engine, model, null, true, run);
@@ -217,7 +231,7 @@ class Setup extends EventEmitter {
           throw new AppError('disk-full', `need ${remaining} more bytes`);
         }
       }
-      settings.update({ activeModelId: modelId });
+      settings.update({ activeModelId: modelId, lastBuiltinModelId: modelId });
       await this.launch(engine, model, entry, complete, run);
     } catch (err) {
       if (run !== this.runId) return;
@@ -362,9 +376,49 @@ class Setup extends EventEmitter {
     this.retryTimer = setTimeout(probe, NETWORK_RETRY_MS);
   }
 
+  // Ollama or LM Studio as the engine (external.js): their models are listed,
+  // and the app's port forwards to the chosen one.
+  async refreshExternal(kind = settings.get().engineKind) {
+    if (!external.SERVERS[kind]) {
+      this.externalModels = [];
+      return { running: false, models: [] };
+    }
+    const p = await external.probe(kind);
+    this.externalModels = p.models.map((name) => ({ kind, name }));
+    this.update({ models: this.modelList() });
+    return p;
+  }
+
+  async startExternal(modelId) {
+    const [, kind, name] = /^ext:(\w+):(.+)$/.exec(modelId) || [];
+    const run = ++this.runId;
+    this.clearTimers();
+    await this.server.stop();
+    await this.proxy.stop();
+    if (run !== this.runId || !external.SERVERS[kind]) return;
+    this.update({ phase: 'engine', modelId, error: null, progress: null, engine: { tag: '', variant: kind, kind, fallbackFrom: [] } });
+    const p = await this.refreshExternal(kind);
+    if (run !== this.runId) return;
+    if (!p.running) return this.update({ phase: 'error', error: { code: 'external-off', detail: external.SERVERS[kind].name } });
+    if (!p.models.includes(name)) return this.update({ phase: 'error', error: { code: 'external-model', detail: name } });
+    if (!(await isPortFree(this.port))) {
+      this.port = await pickPort(0);
+      this.emit('port-changed', this.port);
+    }
+    try {
+      await this.proxy.start({ kind, model: name, port: this.port });
+    } catch (err) {
+      return this.update({ phase: 'error', error: { code: 'port-in-use', detail: String(err.message) } });
+    }
+    if (run !== this.runId) return;
+    settings.update({ activeModelId: modelId, engineKind: kind });
+    this.update({ phase: 'ready', vision: false, sleeping: false, progress: null, error: null, models: this.modelList() });
+  }
+
   async stopServer() {
     this.runId++;
     this.clearTimers();
+    await this.proxy.stop();
     await this.server.stop();
     this.update({ phase: 'stopped', progress: null });
   }
@@ -415,6 +469,7 @@ class Setup extends EventEmitter {
   }
 
   connection() {
+    if (this.state.phase === 'ready' && this.proxy.server) return { port: this.proxy.port, apiKey: this.proxy.apiKey, external: this.proxy.kind };
     if (this.state.phase !== 'ready' || !this.server.apiKey) return null;
     return { port: this.server.port, apiKey: this.server.apiKey };
   }
@@ -422,8 +477,42 @@ class Setup extends EventEmitter {
   shutdownSync() {
     this.runId++;
     this.clearTimers();
+    this.proxy.stop();
     this.server.stopSync();
   }
 }
 
-module.exports = { Setup };
+const isExternalId = (id) => /^ext:(ollama|lmstudio):./.test(String(id || ''));
+
+// A model of Ollama / LM Studio in the same shape as the catalog's.
+function externalEntry(kind, name) {
+  return {
+    id: `ext:${kind}:${name}`,
+    name,
+    hf: null,
+    sizeBytes: 0,
+    note: null,
+    license: null,
+    cpu: false,
+    custom: false,
+    vision: false,
+    fits: true,
+    fit: 'ok',
+    minVramMB: 0,
+    maker: external.SERVERS[kind].name,
+    origin: null,
+    tags: [],
+    featured: false,
+    thinking: false,
+    draft: null,
+    downloaded: true,
+    onDisk: 0,
+    local: true,
+    source: kind,
+    path: null,
+    hasTemplate: true,
+    external: kind,
+  };
+}
+
+module.exports = { Setup, isExternalId };
