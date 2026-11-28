@@ -132,6 +132,9 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = settings.get().theme;
     createWindow();
     setup.init();
+    // Read the card's limits and the computer's details once in the
+    // background, so Settings and My device open without a 2 s wait.
+    setTimeout(() => monitor.info().catch(() => {}), 4000);
     // 1.0: look for a new version once, a little after start (Settings ›
     // Updates can turn it off). Only the version number is asked from GitHub.
     setTimeout(async () => {

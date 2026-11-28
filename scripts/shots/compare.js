@@ -41,6 +41,7 @@ module.exports = async ({ win, shot, log }) => {
   await win.waitForTimeout(800);
   const cols = await win.locator('.cmp-col').allInnerTexts();
   log('columns', cols.length, JSON.stringify(cols.map((c) => c.slice(0, 90))));
+  log('log metrics', await win.evaluate(() => { const l = document.getElementById('chat-log'); return JSON.stringify({ kids: l.childElementCount, top: l.scrollTop, h: l.scrollHeight, ch: l.clientHeight }); }));
   await shot('compare');
   // back to the main model
   await win.evaluate((id) => window.blazma.modelsUse(id), main);

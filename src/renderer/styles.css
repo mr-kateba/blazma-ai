@@ -1374,10 +1374,12 @@ body.previewing .chat-title h1, body.previewing #btn-export-chat, body.previewin
 .chat-title { gap: 10px; min-width: 0; }
 .chat-title h1 { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
 .setup { padding: 0 22px; }
-.chat-log { padding: 24px max(22px, calc((100% - var(--col)) / 2)); gap: 22px; scroll-behavior: smooth; }
+.chat-log { padding: 24px max(22px, calc((100% - var(--col)) / 2)); gap: 22px; }
 .msg { animation: msg-in .25s var(--ease); }
 @keyframes msg-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .msg-user .msg-body { border-radius: 18px; }
+/* "يفكّر…" sits at the start of the line in Arabic too (the reply is empty, so its dir=auto was LTR). */
+:root[dir='rtl'] .msg-ai .thinking { direction: rtl; text-align: right; }
 
 /* Floating message box */
 .composer { width: min(var(--col), calc(100% - 44px)); margin: 0 auto 18px; padding: 10px 12px 8px; border-radius: var(--radius-lg); box-shadow: 0 10px 34px rgba(0, 0, 0, .28); transition: border-color .2s, box-shadow .2s; }
