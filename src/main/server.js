@@ -118,7 +118,14 @@ class LlamaServer extends EventEmitter {
     // must hold all its tokens: a 1536 px screenshot is about 700 tokens on
     // Gemma 4, more than the default 512, and llama-server aborts
     // (GGML_ASSERT n_ubatch >= n_tokens, llama-context.cpp).
-    if (options.mmprojPath || (!options.modelPath && options.vision)) args.push('-b', '2048', '-ub', '2048');
+    // 1536 holds the largest picture the chat sends (about 1100 tokens) and
+    // takes ~600 MB less of the card than 2048. The vision part runs on the
+    // processor (1.6 s per picture instead of 1.2 s, ~300 MB less): together
+    // about 2 GB stay free on a 12 GB card with a 12B model and 64K context.
+    // Without that room anything else that needs the card (speech, a browser
+    // video, a game) makes Windows move part of the model to normal memory,
+    // and it stays at ~3 tokens/s until the engine restarts.
+    if (options.mmprojPath || (!options.modelPath && options.vision)) args.push('-b', '2048', '-ub', '1536', '--no-mmproj-offload');
     // Quantized KV cache: about half (q8_0) or a quarter (q4_0) of the memory
     // for the same context. A quantized V cache switches Flash Attention on
     // automatically when it is 'auto' (the default; llama-context.cpp).

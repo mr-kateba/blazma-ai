@@ -155,6 +155,9 @@ function gpuLaunch(exe) {
     engine = require('./engine').installedEngine();
   } catch {}
   if (!engine || !fs.existsSync(path.join(engine.dir, 'ggml-cuda.dll'))) return null;
+  // Only with room to spare (~1.1 GB needed): squeezing the chat model out of
+  // the card costs far more than speech on the processor.
+  if (freeVramMiB() < 1500) return null;
   const from = path.dirname(exe);
   const dir = path.join(root(), 'gpu');
   fs.mkdirSync(dir, { recursive: true });
@@ -169,6 +172,15 @@ function gpuLaunch(exe) {
   return { exe: path.join(dir, path.basename(exe)), cwd: engine.dir, env: { ...process.env, PATH: `${engine.dir};${process.env.PATH || ''}` } };
 }
 let gpuFailed = false;
+
+function freeVramMiB() {
+  try {
+    const out = require('node:child_process').execFileSync('nvidia-smi', ['--query-gpu=memory.free', '--format=csv,noheader,nounits'], { windowsHide: true, timeout: 3000 }).toString();
+    return Math.max(...out.split(/\s+/).filter(Boolean).map(Number));
+  } catch {
+    return 0;
+  }
+}
 
 async function startServer(model, cpu = false) {
   stop();
