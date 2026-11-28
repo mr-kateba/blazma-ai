@@ -678,54 +678,6 @@ function brainSection(st) {
   );
 }
 
-// "يا بلازما" (main/wake.js): listen for the wake word.
-let wakeOff = null;
-function wakeSection() {
-  const W = V.wake;
-  const line = el('div', { class: 'set-desc', id: 'wake-status' });
-  const install = el('button', { type: 'button', class: 'btn' }, W.install);
-  install.addEventListener('click', async () => {
-    install.disabled = true;
-    install.textContent = W.installing;
-    const res = await window.blazma.voiceInstall();
-    if (!res.ok) toast((ui.errors[res.error.code] || ui.errors.unknown).title, 'error');
-    await window.blazma.wakeEnable(values.wakeEnabled);
-    render();
-  });
-  const draw = (s) => {
-    install.hidden = s.error !== 'voice-missing';
-    line.textContent = !s.enabled ? W.off : s.error === 'voice-missing' ? W.needVoice : s.error ? W.micFailed : s.listening ? W.listening : W.starting;
-  };
-  window.blazma.wakeStatus().then(draw);
-  if (wakeOff) wakeOff();
-  wakeOff = window.blazma.onWake((s) => document.getElementById('wake-status') && draw({ enabled: values.wakeEnabled, ...s }));
-  // The answers are spoken; Windows has no Arabic voice unless its speech pack is installed.
-  const voiceBtn = el('button', { type: 'button', class: 'btn', hidden: true }, W.ttsInstall);
-  window.blazma.ttsStatus().then((t) => (voiceBtn.hidden = Boolean(t.installed)));
-  voiceBtn.addEventListener('click', async () => {
-    voiceBtn.disabled = true;
-    voiceBtn.textContent = W.installing;
-    const res = await window.blazma.ttsInstall();
-    if (!res.ok) toast((ui.errors[res.error.code] || ui.errors.unknown).title, 'error');
-    render();
-  });
-  return section(
-    'wake',
-    W.title,
-    W.desc,
-    item(
-      W.enable,
-      line,
-      toggle(values.wakeEnabled, async (on) => {
-        values = await window.blazma.updateSettings({ wakeEnabled: on });
-        draw(await window.blazma.wakeEnable(on));
-      }),
-    ),
-    item(W.examples, W.examplesDesc, null),
-    el('div', { class: 'set-item' }, el('p', { class: 'muted small' }, W.privacy), el('div', { class: 'row' }, install, voiceBtn)),
-  );
-}
-
 // Electron accelerator from a key event ("Alt+Space", "Ctrl+Shift+K").
 function accelerator(e) {
   const key = e.code === 'Space' ? 'Space' : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : /^F([1-9]|1[0-2])$/.test(e.code) ? e.code : null;
@@ -1009,7 +961,7 @@ function crashItem() {
 
 // ---------- page ----------
 
-const SECTIONS = ['general', 'chat', 'memory', 'brain', 'wake', 'quick', 'tasks', 'mcp', 'kb', 'engine', 'monitor', 'api', 'updates', 'about'];
+const SECTIONS = ['general', 'chat', 'memory', 'brain', 'quick', 'tasks', 'mcp', 'kb', 'engine', 'monitor', 'api', 'updates', 'about'];
 let currentTab = (() => {
   try {
     return SECTIONS.includes(localStorage.getItem('blazma.settingsTab')) ? localStorage.getItem('blazma.settingsTab') : 'general';
@@ -1046,12 +998,12 @@ async function render() {
     'nav',
     { class: 'set-toc', 'aria-label': S.tocLabel },
     ...SECTIONS.map((id) => {
-      const b = el('button', { type: 'button', 'data-target': id }, el('span', { class: 'set-toc-icon', 'aria-hidden': 'true' }, S.tocIcons[id] || { memory: '🧠', brain: '🗂', wake: '🎙', quick: '⌨', tasks: '⏰', mcp: '🧩' }[id]), S.toc[id] || V[id].title);
+      const b = el('button', { type: 'button', 'data-target': id }, el('span', { class: 'set-toc-icon', 'aria-hidden': 'true' }, S.tocIcons[id] || { memory: '🧠', brain: '🗂', quick: '⌨', tasks: '⏰', mcp: '🧩' }[id]), S.toc[id] || V[id].title);
       b.addEventListener('click', () => showTab(id));
       return b;
     }),
   );
-  const body = el('div', { class: 'set-body' }, generalSection(), chatSection(), memorySection(), brainSection(brain), wakeSection(), quickSection(), tasksSection(), mcpSection(), kbSection(kb), engineSection(state), monitorSection(info), apiSection(conn), updatesSection(), aboutSection(appInfo));
+  const body = el('div', { class: 'set-body' }, generalSection(), chatSection(), memorySection(), brainSection(brain), quickSection(), tasksSection(), mcpSection(), kbSection(kb), engineSection(state), monitorSection(info), apiSection(conn), updatesSection(), aboutSection(appInfo));
   $('settings-root').replaceChildren(el('div', { class: 'set-layout' }, toc, body));
   renderEngineBanner();
   renderUpdates();

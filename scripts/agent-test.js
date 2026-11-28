@@ -1,4 +1,4 @@
-// Agent engine and wake word, tested without the window or the model:
+// Agent engine, tested without the window or the model:
 //   electron scripts/agent-test.js
 // Works in D:/Dev/blazma-agent-sandbox (made fresh each run).
 const fs = require('node:fs');
@@ -18,7 +18,6 @@ app.whenReady().then(async () => {
   try {
     const agent = require('../src/main/agent');
     const J = `jtest${Date.now()}`;
-    const wake = require('../src/main/wake');
     fs.rmSync(box, { recursive: true, force: true });
     fs.mkdirSync(path.join(box, 'sub'), { recursive: true });
     const files = { 'a.pdf': 'pdf', 'b.jpg': 'jpg', 'c.jpg': 'jpg', 'd.mp4': 'mp4', 'notes.txt': 'hello agent', 'dup1.txt': 'x'.repeat(5000), 'sub/dup2.txt': 'x'.repeat(5000), 'setup.exe': 'MZ' };
@@ -84,20 +83,8 @@ app.whenReady().then(async () => {
     check('back in place', fs.existsSync(path.join(box, 'b.jpg')) && fs.readFileSync(path.join(box, 'notes.txt'), 'utf8') === 'hello agent' && fs.readFileSync(path.join(box, 'sub', 'notes.txt'), 'utf8') === 'other');
     check('folders removed', !fs.existsSync(path.join(box, 'صور')) && !fs.existsSync(path.join(box, 'album.pdf')));
 
-    // Wake word
-    const cases = [
-      ['يا بلازما افتح كروم', true, 'افتح كروم'],
-      ['يا بلازما، كم الساعة؟', true, 'كم الساعة؟'],
-      ['بلازما.', true, ''],
-      ['Hey Plasma, open Steam.', true, 'open Steam.'],
-      ['آه يا بلازمة شغل الموسيقى', true, 'شغل الموسيقى'],
-      ['البلازما في الفيزياء حالة رابعة', false, ''],
-      ['قلت لك افتح الباب', false, ''],
-    ];
-    for (const [text, wakeOk, rest] of cases) {
-      const m = wake.match(text);
-      check(`wake "${text}"`, m.wake === wakeOk && (!wakeOk || m.rest === rest), JSON.stringify(m));
-    }
+    // Program names said in Arabic
+    for (const [ar, en] of [['بريف', 'Brave'], ['ستيم', 'Steam'], ['ديسكورد', 'Discord']]) check(`name ${ar}`, agent.skeleton(ar) === agent.skeleton(en), `${agent.skeleton(ar)} / ${agent.skeleton(en)}`);
   } catch (err) {
     failed++;
     console.log('FAIL crashed', err && err.stack);

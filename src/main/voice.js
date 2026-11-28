@@ -259,8 +259,7 @@ function post(port, wav, format = 'json', { lang = language(), prompt = '' } = {
 // wav: 16 kHz mono PCM WAV bytes from the page. Returns the text, or with
 // { segments: true } the timed pieces: [{ start, end, text }] in seconds
 // (whisper-server's verbose_json).
-// lang / prompt: for one request (the wake word: the name as a hint, and a
-// second try with the language detected).
+// lang / prompt: for one request only.
 async function transcribe(wav, { segments = false, lang, prompt } = {}) {
   const buf = Buffer.from(wav);
   if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') throw new AppError('voice-bad-audio');

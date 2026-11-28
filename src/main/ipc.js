@@ -61,7 +61,6 @@ const EDITABLE_SETTINGS = [
   'agentMode',
   'brainEnabled',
   'brainFolders',
-  'wakeEnabled',
   'quickEnabled',
   'quickKey',
   'quickScreenKey',
@@ -196,18 +195,7 @@ function registerIpc({ setup, monitor, getWindow }) {
   handle('agent:plan', (name, args) => wrap(() => require('./agent').plan(String(name), args && typeof args === 'object' ? args : {})));
   handle('agent:run', (planId, journalId) => wrap(() => require('./agent').run(String(planId), String(journalId))));
   handle('agent:undo', (journalId) => wrap(() => require('./agent').undo(String(journalId))));
-  handle('agent:changes', (journalId) => require('./agent').changes(String(journalId)));
   handle('agent:places', () => require('./agent').places());
-  // "يا بلازما" (wake.js)
-  handle('wake:heard', (wav, mode) => require('./wake').heard(wav instanceof Uint8Array ? wav : new Uint8Array(wav || []), mode === 'command' ? 'command' : 'wake'));
-  handle('wake:ready', (ok, error) => require('./wake').ready(Boolean(ok), error ? String(error).slice(0, 100) : null));
-  handle('wake:status', () => require('./wake').status());
-  handle('wake:enable', (on) => {
-    settings.update({ wakeEnabled: Boolean(on) });
-    require('./wake').start();
-    return require('./wake').status();
-  });
-  handle('wake:spoken', () => require('./wake').pause(false));
   // "عقل جهازك" (brain.js)
   handle('brain:status', () => require('./brain').status());
   handle('brain:enable', (on) => wrap(() => require('./brain').enable(Boolean(on))));
