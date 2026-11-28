@@ -322,7 +322,9 @@ function openModelMenu() {
     })(),
   );
   const r = pill.getBoundingClientRect();
-  menu.style.top = `${r.bottom + 6}px`;
+  // The pill sits in the message box at the bottom: the menu opens upwards.
+  if (r.top > window.innerHeight / 2) menu.style.bottom = `${window.innerHeight - r.top + 6}px`;
+  else menu.style.top = `${r.bottom + 6}px`;
   menu.style.right = `${window.innerWidth - r.right}px`;
   document.body.append(menu);
   setTimeout(() => document.addEventListener('mousedown', outsideModelMenu), 0);
@@ -1753,7 +1755,12 @@ function jumpToMessage(index, query) {
 }
 
 function highlightCurrent() {
-  for (const item of document.querySelectorAll('.chat-item')) item.setAttribute('aria-current', String(item.dataset.id === currentChatId));
+  $('chat-heading').textContent = ui.html.chatTitle;
+  for (const item of document.querySelectorAll('.chat-item')) {
+    item.setAttribute('aria-current', String(item.dataset.id === currentChatId));
+    const title = item.querySelector('.chat-item-title');
+    if (item.dataset.id === currentChatId && title) $('chat-heading').textContent = title.textContent;
+  }
 }
 
 function startRename(item, chat) {
@@ -1853,6 +1860,9 @@ function openFolderMenu(anchor, chat, folders) {
 
 function renderList(allItems, query) {
   const box = $('chat-items');
+  // The header shows the open conversation's name.
+  const open = allItems.find((c) => c.id === currentChatId);
+  $('chat-heading').textContent = open && open.title ? open.title : messages.length ? chatTitle() : ui.html.chatTitle;
   const folders = renderFolders(allItems);
   const items = !query && folderFilter ? allItems.filter((c) => c.folder === folderFilter) : allItems;
   if (!items.length) {

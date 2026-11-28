@@ -38,6 +38,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>
           <span data-i18n="navModels">الموديلات</span>
         </button>
+        <button class="nav-item" type="button" data-page="engines">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
+          <span data-i18n="navEngines">المحركات</span>
+        </button>
         <button class="nav-item" type="button" data-page="tools">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.5v9M7.8 10l8.4 4.9M16.2 10l-8.4 4.9"/></svg>
           <span data-i18n="navTools">أدوات بلازما</span>
@@ -66,8 +70,7 @@
         <div class="chat-main">
         <header class="chat-head">
           <div class="chat-title">
-            <h1 data-i18n="chatTitle">المحادثة</h1>
-            <button id="model-pill" class="pill pill-btn" type="button" dir="ltr" title="تبديل الموديل" data-i18n-title="switchModel" hidden></button>
+            <h1 id="chat-heading" data-i18n="chatTitle">المحادثة</h1>
             <button id="persona-pill" class="pill pill-btn" type="button" title="الشخصية" data-i18n-title="persona"></button>
             <span id="status-pill" class="status" data-status="busy"><i aria-hidden="true"></i><span></span></span>
           </div>
@@ -112,6 +115,7 @@
               </button>
               <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.mp4,.webm,.mov,.mkv,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.jsonl,.xml,.yaml,.yml,.ini,.toml,.log,.html,.htm,.css,.js,.mjs,.cjs,.jsx,.ts,.tsx,.py,.java,.c,.h,.cc,.cpp,.hpp,.cs,.go,.rs,.rb,.php,.sql,.sh,.ps1,.bat,.kt,.swift,.dart,.lua,.r,.tex,.srt,.vtt" multiple hidden>
               <textarea id="chat-input" dir="auto" rows="1" aria-label="رسالتك" data-i18n-label="yourMessage"></textarea>
+              <button id="model-pill" class="pill pill-btn model-chip" type="button" dir="ltr" title="تبديل الموديل" data-i18n-title="switchModel" hidden></button>
               <button id="btn-send" class="btn primary" type="submit" data-i18n="send">إرسال</button>
               <button id="btn-stop-gen" class="btn danger" type="button" data-i18n="stop" hidden>إيقاف</button>
             </div>
@@ -149,6 +153,14 @@
           <p data-i18n="modelsDesc">نزّل الموديلات وبدّل بينها بدون إعادة تشغيل البرنامج، أو أضف موديلاً من Hugging Face.</p>
         </header>
         <div id="models-root"></div>
+      </section>
+
+      <section class="page" data-page="engines" hidden>
+        <header class="page-head">
+          <h1 data-i18n="enginesTitle">المحركات</h1>
+          <p data-i18n="enginesDesc">المحرك هو البرنامج اللي يشغّل الموديل على جهازك. اختر الأنسب لكرت شاشتك، أو اربط برنامج عندك مثل Ollama.</p>
+        </header>
+        <div id="engines-root"></div>
       </section>
 
       <section class="page" data-page="tools" hidden>
