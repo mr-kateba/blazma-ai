@@ -194,6 +194,11 @@ contextBridge.exposeInMainWorld(
       return () => ipcRenderer.removeListener('updates:progress', listener);
     },
     openRelease: (url) => ipcRenderer.invoke('updates:openRelease', String(url)),
+    onUpdateAvailable(cb) {
+      const listener = (_e, info) => cb(info);
+      ipcRenderer.on('updates:available', listener);
+      return () => ipcRenderer.removeListener('updates:available', listener);
+    },
     monitorInfo: () => ipcRenderer.invoke('monitor:info'),
     monitorStart: (intervalMs, client) => ipcRenderer.invoke('monitor:start', Number(intervalMs), client === 'overlay' ? 'overlay' : 'device'),
     monitorStop: (client) => ipcRenderer.invoke('monitor:stop', client === 'overlay' ? 'overlay' : 'device'),

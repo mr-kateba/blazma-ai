@@ -502,7 +502,13 @@ function updatesSection() {
     check.textContent = S.updates.check;
     renderUpdates();
   });
-  return section('updates', S.updates.title, S.updates.desc, item(S.updates.checkTitle, S.updates.checkDesc, check, box));
+  return section(
+    'updates',
+    S.updates.title,
+    S.updates.desc,
+    item(S.updates.autoTitle, S.updates.autoDesc, toggle(values.autoUpdateCheck, (on) => save({ autoUpdateCheck: on }))),
+    item(S.updates.checkTitle, S.updates.checkDesc, check, box),
+  );
 }
 
 function errorText(err) {

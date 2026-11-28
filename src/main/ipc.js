@@ -31,8 +31,12 @@ const preview = require('./preview');
 const crashLog = require('./crashlog');
 
 // Settings the renderer may change (more are added with the settings page).
+// What a backup carries besides the chats (no keys, ports or folders).
+const BACKUP_SETTINGS = ['memory', 'memoryEnabled', 'memoryAuto', 'systemPrompt', 'language', 'theme', 'temperature', 'webSearch', 'kbInChat', 'shareDeviceInfo', 'contextSize', 'kvCache', 'quickEnabled', 'quickKey', 'quickScreenKey', 'tasks', 'mcpServers', 'brainFolders', 'agentMode', 'autoUpdateCheck'];
+
 const EDITABLE_SETTINGS = [
   'monitorIntervalMs',
+  'autoUpdateCheck',
   'lhmEnabled',
   'overlayEnabled',
   'theme',
@@ -538,7 +542,9 @@ function registerIpc({ setup, monitor, getWindow }) {
       const stamp = new Date().toISOString().slice(0, 10);
       const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: tr('backup'), defaultPath: `blazma-chats-${stamp}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
       if (canceled || !filePath) return null;
-      const data = chats.exportAll();
+      // 1.0: the memory, instructions, personas and choices go with the chats.
+      const s = settings.get();
+      const data = { ...chats.exportAll(), settings: Object.fromEntries(BACKUP_SETTINGS.filter((k) => k in s).map((k) => [k, s[k]])), personas: personas.list() };
       fs.writeFileSync(filePath, JSON.stringify(data), 'utf8');
       return { count: data.chats.length };
     }),
@@ -555,11 +561,15 @@ function registerIpc({ setup, monitor, getWindow }) {
       } catch (err) {
         throw new AppError('backup-invalid', err.message);
       }
+      let res;
       try {
-        return chats.importAll(data);
+        res = chats.importAll(data);
       } catch (err) {
         throw new AppError('backup-invalid', err.message);
       }
+      if (data.settings && typeof data.settings === 'object') settings.update(Object.fromEntries(Object.entries(data.settings).filter(([k]) => BACKUP_SETTINGS.includes(k))));
+      if (Array.isArray(data.personas)) for (const p of data.personas.slice(0, 200)) wrap(() => personas.save(p || {}));
+      return res;
     }),
   );
   handle('chats:search', (q) => chats.search(String(q || '').slice(0, 200)));

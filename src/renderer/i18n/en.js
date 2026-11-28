@@ -373,6 +373,7 @@ export const en = Object.freeze({
         : `The graphics card is hot: ${Math.round(a.value)} °C.`,
     'thermal-slowdown': () => 'The graphics card slowed down because of heat, so generation will be slower. Check the airflow and that the fans are clean.',
     'hw-slowdown': () => 'The graphics card slowed down (a hardware or power supply limit).',
+    'vram-full': () => 'The graphics card memory is almost full, so the model may slow down. Close programs that use the card (a game, a video) or shorten the context in Settings.',
   },
 
   modelsPage: {
@@ -779,7 +780,9 @@ export const en = Object.freeze({
     },
     updates: {
       title: 'Updates',
-      desc: 'The app connects to the internet to check for updates only when you press the button.',
+      desc: 'When it starts, the app asks GitHub for the latest version number and tells you if there is an update. Nothing about you is sent.',
+      autoTitle: 'Check for updates at start',
+      autoDesc: 'When a new version is out, a bar at the top lets you update in one click.',
       checkTitle: 'Check for updates',
       checkDesc: 'Asks GitHub for the latest version of the app and of the llama.cpp engine.',
       check: 'Check now',
@@ -991,6 +994,30 @@ export const en = Object.freeze({
       ollama: { name: 'Ollama', desc: 'A popular program for running models. Blazma connects to it and uses its models.', pros: ['Your Ollama models without a second download', 'Large model library'], cons: ['Must be installed and running', 'It is llama.cpp inside, so no extra speed', 'Pictures are not supported with it'] },
       lmstudio: { name: 'LM Studio', desc: 'A program for running models, with a local server Blazma connects to.', pros: ['Your LM Studio models without a second download', 'MLX and llama.cpp'], cons: ['Start its local server (Developer › Start Server)', 'Pictures are not supported with it'] },
     },
+  },
+  palette: {
+    title: 'Commands',
+    placeholder: 'Type a command or a conversation name…',
+    hint: '↑↓ to move · Enter to run · Esc to close',
+    nothing: 'No results.',
+    newChat: 'New chat',
+    go: (name) => `Open ${name}`,
+    web: 'Web search (on/off)',
+    agent: 'My files mode (on/off)',
+    research: 'Deep research (on/off)',
+    library: 'My library in the chat (on/off)',
+    image: 'Draw a picture',
+    export: 'Export the chat',
+    theme: 'Switch light/dark',
+    useModel: (name) => `Use ${name}`,
+  },
+  updateBar: {
+    text: (v) => `A new version of Blazma is out (${v}).`,
+    now: 'Update now',
+    later: 'Later',
+    downloading: (pct) => `Downloading… ${pct}%`,
+    restart: 'The app will close, install the update and open again. Continue?',
+    install: 'Install and restart',
   },
   v2: {
     mcp: {

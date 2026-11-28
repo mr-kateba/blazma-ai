@@ -10,6 +10,8 @@ import { setEnginesVisible } from './pages/engines.js';
 import { el } from './lib/dom.js';
 import { initTooltips } from './lib/tooltip.js';
 import { startTour } from './lib/tour.js';
+import { initPalette } from './lib/palette.js';
+import { confirmDialog } from './lib/dialog.js';
 
 const PAGES = ['chat', 'studio', 'device', 'models', 'engines', 'tools', 'settings'];
 
@@ -84,6 +86,38 @@ for (const item of document.querySelectorAll('.nav-item')) {
   item.title = `${item.textContent.trim()} (Ctrl+${PAGES.indexOf(item.dataset.page) + 1})`;
   item.addEventListener('click', () => showPage(item.dataset.page));
 }
+
+initPalette();
+
+// A new version (main.js asks GitHub once at start): a bar on top with one
+// click to download, check the signature and install.
+window.blazma.onUpdateAvailable((info) => {
+  const U = ui.updateBar;
+  const box = document.getElementById('global-alerts');
+  const now = el('button', { type: 'button', class: 'btn primary small' }, U.now);
+  const later = el('button', { type: 'button', class: 'btn ghost small' }, U.later);
+  const bar = el('div', { class: 'alert alert-update' }, el('span', null, U.text(String(info.latest).replace(/^v/i, ''))), el('span', { class: 'row' }, info.canInstall ? now : null, later));
+  let ready = false;
+  later.addEventListener('click', () => bar.remove());
+  now.addEventListener('click', async () => {
+    if (ready) {
+      if (await confirmDialog({ text: U.restart, ok: U.install })) window.blazma.installAppUpdate();
+      return;
+    }
+    now.disabled = later.disabled = true;
+    const off = window.blazma.onUpdateProgress((pct) => (now.textContent = U.downloading(pct)));
+    const res = await window.blazma.downloadAppUpdate();
+    off();
+    if (!res.ok || !res.result.version) {
+      bar.remove();
+      return;
+    }
+    ready = true;
+    now.textContent = U.install;
+    now.disabled = later.disabled = false;
+  });
+  box.prepend(bar);
+});
 
 initDevice();
 initModels();

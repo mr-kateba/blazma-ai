@@ -204,6 +204,9 @@ class Monitor extends EventEmitter {
     const r = g.reasons || {};
     if (r.hw_thermal_slowdown || r.sw_thermal_slowdown) next['thermal-slowdown'] = { level: 'danger' };
     else if (r.hw_slowdown || r.hw_power_brake_slowdown) next['hw-slowdown'] = { level: 'warn' };
+    // The card's memory is full while the model runs: Windows starts moving
+    // the model to normal memory and answers drop to a few words a second.
+    if (this.serverPid() && g.memTotal && g.memUsed != null && g.memTotal - g.memUsed < 350) next['vram-full'] = { level: 'warn', value: Math.round(g.memTotal - g.memUsed) };
 
     const changed = Object.keys({ ...next, ...this.alertState }).some(
       (k) => (next[k] && next[k].level) !== (this.alertState[k] && this.alertState[k].level),

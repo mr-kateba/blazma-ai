@@ -22,6 +22,7 @@ const DEFAULTS = Object.freeze({
   speculative: 'off', // 'off' | 'ngram' (no extra model) | 'draft' (a small helper model when there is one)
   modelsDir: '',
   activeModelId: '',
+  autoUpdateCheck: true, // look for a new version when the app starts
   lastBuiltinModelId: '', // the last llama.cpp model, to go back to from Ollama / LM Studio
   temperature: null, // null = use the model's recommended value
   apiEnabled: false, // other programs on this computer may use the server (fixed key below)
@@ -71,6 +72,7 @@ const VALIDATORS = {
   modelsDir: (v) => typeof v === 'string',
   activeModelId: (v) => typeof v === 'string',
   lastBuiltinModelId: (v) => typeof v === 'string',
+  autoUpdateCheck: (v) => typeof v === 'boolean',
   temperature: (v) => v === null || (typeof v === 'number' && v >= 0 && v <= 2),
   apiEnabled: (v) => typeof v === 'boolean',
   apiKey: (v) => v === '' || /^bz-[0-9a-f]{48}$/.test(v),

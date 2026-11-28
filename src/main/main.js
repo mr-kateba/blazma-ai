@@ -132,6 +132,17 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = settings.get().theme;
     createWindow();
     setup.init();
+    // 1.0: look for a new version once, a little after start (Settings ›
+    // Updates can turn it off). Only the version number is asked from GitHub.
+    setTimeout(async () => {
+      if (!settings.get().autoUpdateCheck || !app.isPackaged) return;
+      try {
+        const res = await require('./updates').checkApp();
+        if (res.newer && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:available', { latest: res.latest, current: res.current, canInstall: res.canInstall, url: res.url });
+      } catch {
+        /* offline: asked again next start */
+      }
+    }, Number(process.env.BLAZMA_UPDATE_DELAY_MS) || 20000);
     // Quick assistant shortcut and scheduled tasks (0.2.0).
     try {
       require('./quick').apply();
