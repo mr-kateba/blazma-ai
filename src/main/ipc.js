@@ -186,8 +186,9 @@ function registerIpc({ setup, monitor, getWindow }) {
     ),
   );
   handle('tts:synth', (text) => wrap(async () => new Uint8Array(await tts.synth(String(text || '')))));
-  handle('voice:transcribe', (wav) => wrap(() => voice.transcribe(wav instanceof Uint8Array ? wav : new Uint8Array(wav || []))));
-  handle('voice:segments', (wav) => wrap(() => voice.transcribe(wav instanceof Uint8Array ? wav : new Uint8Array(wav || []), { segments: true })));
+  // The model answers next: whisper leaves the graphics card at once.
+  handle('voice:transcribe', (wav) => wrap(() => voice.transcribe(wav instanceof Uint8Array ? wav : new Uint8Array(wav || [])).finally(voice.release)));
+  handle('voice:segments', (wav) => wrap(() => voice.transcribe(wav instanceof Uint8Array ? wav : new Uint8Array(wav || []), { segments: true }).finally(voice.release)));
   // "مكتبتي": the user's document folders, indexed for answers (knowledge.js).
   handle('kb:status', () => knowledge.status());
   // "وضع الوكيل" (agent.js): reads run at once; changes are planned, shown, then run.

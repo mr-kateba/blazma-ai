@@ -34,6 +34,10 @@ const MODELS = {
 };
 const HF = (process.env.BLAZMA_HF_ENDPOINT || 'https://huggingface.co').replace(/\/+$/, '');
 const IDLE_MS = 5 * 60 * 1000;
+// On the graphics card whisper takes about 1.1 GB that the chat model needs:
+// with a 12 GB card and a 12B model it pushes the model out to normal memory
+// (3 tokens/s instead of 40+). There it is loaded per use and let go quickly.
+const GPU_IDLE_MS = 8 * 1000;
 const MAX_WAV_BYTES = 40 * 1024 * 1024; // about 20 minutes of 16 kHz mono audio
 
 const root = () => path.join(paths.userData(), 'voice');
@@ -267,8 +271,13 @@ async function transcribe(wav, { segments = false, lang, prompt } = {}) {
     }
     return String((res && res.text) || '').replace(/\s+/g, ' ').trim();
   } finally {
-    idleTimer = setTimeout(stop, IDLE_MS);
+    idleTimer = setTimeout(stop, server && server.gpu ? GPU_IDLE_MS : IDLE_MS);
   }
+}
+
+// Before the chat model answers (a voice request): the card for the model.
+function release() {
+  if (server && server.gpu && !starting) stop();
 }
 
 function stop() {
@@ -277,4 +286,4 @@ function stop() {
   server = null;
 }
 
-module.exports = { status, install, transcribe, stop };
+module.exports = { status, install, transcribe, stop, release };

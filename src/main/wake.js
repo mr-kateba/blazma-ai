@@ -127,6 +127,7 @@ function note(line) {
 
 function command(text) {
   note(`heard: ${lastHeard} -> request: ${text}`);
+  require('./voice').release();
   pause(true);
   setTimeout(() => pause(false), 45000); // in case the answer never says it ended
   require('./quick').openVoice(text);
