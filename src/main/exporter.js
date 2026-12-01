@@ -19,9 +19,9 @@ const PDF_CSS = `
   h1 { font-size: 18pt; margin: 0 0 4pt; }
   .meta { color: #666; font-size: 9.5pt; margin-bottom: 14pt; }
   .msg { margin: 0 0 12pt; padding: 8pt 12pt; border-radius: 6pt; page-break-inside: avoid; }
-  .msg.user { background: #f1f4fa; border: 1px solid #dde3ee; }
-  .msg.assistant { border-inline-start: 3pt solid #5b8cff; }
-  .who { font-weight: 700; font-size: 10pt; color: #44506a; margin-bottom: 2pt; }
+  .msg.user { background: #f3f3f0; border: 1px solid #deded8; }
+  .msg.assistant { border-inline-start: 3pt solid #f5c518; }
+  .who { font-weight: 700; font-size: 10pt; color: #55554f; margin-bottom: 2pt; }
   pre { direction: ltr; text-align: left; background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 4pt; padding: 8pt; white-space: pre-wrap; word-break: break-word; font-size: 10pt; }
   code { font-family: Consolas, 'Courier New', monospace; }
   img { max-width: 60%; border-radius: 4pt; }

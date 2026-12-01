@@ -1,12 +1,12 @@
 const { _electron } = require('playwright-core');
 const { spawn } = require('child_process');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 const cards = (win) => win.evaluate(() => [...document.querySelectorAll('.stat')].filter((c) => /حرارة المعالج|طاقة المعالج/.test(c.textContent)).map((c) => c.innerText.replace(/\s+/g, ' ')));
 (async () => {
   let mock = spawn('node', [SP + '/mock-lhm.js', 'ok'], { stdio: 'inherit' });
   await new Promise((r) => setTimeout(r, 500));
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', (e) => logs.push('pageerror: ' + e.message)); win.on('console', (m) => m.type() === 'error' && logs.push('console: ' + m.text().slice(0, 200)));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1366, 900));

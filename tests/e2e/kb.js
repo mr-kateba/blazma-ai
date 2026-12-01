@@ -7,7 +7,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 const SP = process.argv[2], root = path.resolve(__dirname, '../..');
 const KB = path.join(SP, 'kb'), DOCS = path.join(SP, 'kb-docs');
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999', BLAZMA_EMBED_MODEL: SP + '/models/Qwen3-Embedding-0.6B-Q8_0.gguf' };
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999', BLAZMA_EMBED_MODEL: SP + '/models/Qwen3-Embedding-0.6B-Q8_0.gguf' };
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ' | ' + info : ''}`); if (!ok) failed++; };
 async function ready(win) { for (let i = 0; i < 1200 && (await win.evaluate(() => window.blazma.getSetupState().then(s => s.phase))) !== 'ready'; i++) await win.waitForTimeout(300); }
@@ -19,9 +19,9 @@ const top = (win, q) => win.evaluate((q) => window.blazma.kbSearch(q), q).then((
   fs.rmSync(KB, { recursive: true, force: true }); fs.rmSync(DOCS, { recursive: true, force: true });
   fs.cpSync(path.join(__dirname, '..', 'fixtures', 'kb'), KB, { recursive: true });
   fs.cpSync(path.join(__dirname, '..', 'fixtures', 'docs'), DOCS, { recursive: true });
-  fs.rmSync(SP + '/e2e-home/Blazma AI/knowledge', { recursive: true, force: true });
+  fs.rmSync(SP + '/e2e-home/Nakhla AI/knowledge', { recursive: true, force: true });
 
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', e => logs.push('pageerror: ' + e.message)); win.on('console', m => m.type() === 'error' && logs.push(m.text()));
   win.on('dialog', d => d.accept()); await win.evaluate(() => new MutationObserver(() => { const b = document.querySelector('.dlg-ok'); if (b) b.click(); }).observe(document.body, { childList: true })); // accept in-app confirmations (lib/dialog.js)

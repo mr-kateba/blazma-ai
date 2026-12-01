@@ -29,7 +29,7 @@ async function checkApp() {
   let res;
   try {
     res = await net.fetch(`https://api.github.com/repos/${APP_REPO}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Blazma-AI' },
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Nakhla-AI' },
     });
   } catch (err) {
     throw new AppError('network', err.message);

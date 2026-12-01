@@ -28,7 +28,7 @@ const STRINGS = {
     hwSlowdown: 'كرت الشاشة خفّض سرعته',
     fromChat: 'من المحادثة',
     continueRule: 'أجب دائماً باللغة العربية الفصحى المبسطة. اترك الكود وأسماء الملفات والأوامر كما هي بالإنجليزية.',
-    autocompleteName: 'Blazma: إكمال الكود (Qwen2.5 Coder 1.5B)',
+    autocompleteName: 'Nakhla AI: إكمال الكود (Qwen2.5 Coder 1.5B)',
   },
   en: {
     untitled: 'Chat',
@@ -51,7 +51,7 @@ const STRINGS = {
     hwSlowdown: 'The graphics card slowed down',
     fromChat: 'From chat',
     continueRule: 'Answer in the language the user writes in. Keep code, file names and commands as they are.',
-    autocompleteName: 'Blazma: code completion (Qwen2.5 Coder 1.5B)',
+    autocompleteName: 'Nakhla AI: code completion (Qwen2.5 Coder 1.5B)',
   },
 };
 

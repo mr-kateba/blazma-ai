@@ -1,8 +1,8 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs');
-const SP = process.argv[2], exe = require('path').resolve(__dirname, '../../dist/linux-unpacked/blazma-ai');
+const SP = process.argv[2], exe = require('path').resolve(__dirname, '../../dist/win-unpacked/Nakhla AI.exe');
 (async () => {
-  const app = await _electron.launch({ executablePath: exe, args: ['--no-sandbox'], env: { ...process.env, XDG_CONFIG_HOME: SP + '/pkg-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' } });
+  const app = await _electron.launch({ executablePath: exe, args: ['--no-sandbox'], env: { ...process.env, BLAZMA_USER_DATA: SP + '/pkg-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' } });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', e => logs.push('pageerror: ' + e.message)); win.on('console', m => m.type() === 'error' && logs.push('console: ' + m.text().slice(0, 200)));
   console.log('packaged:', await app.evaluate(({ app }) => app.isPackaged), '| version:', await win.evaluate(() => window.blazma.getAppInfo().then(i => i.version)));

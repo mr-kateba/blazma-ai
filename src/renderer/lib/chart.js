@@ -2,7 +2,7 @@
 // Time runs left to right (newest on the right), as in Task Manager.
 
 const GRID = 'rgba(255,255,255,0.07)';
-const AXIS_TEXT = '#626a7a';
+const AXIS_TEXT = '#6e6e69';
 
 export class LineChart {
   // opts: { windowSec, yMax (number or 'auto'), yMin, format(v), labels: { now, ago(min) } }

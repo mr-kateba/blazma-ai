@@ -33,7 +33,7 @@ async function downloadFile(url, dest, { expectedSize = 0, sha256 = null, onProg
   }
 
   if (!(expectedSize && start === expectedSize)) {
-    const headers = { 'User-Agent': 'Blazma-AI' };
+    const headers = { 'User-Agent': 'Nakhla-AI' };
     if (start > 0) headers.Range = `bytes=${start}-`;
 
     let res;

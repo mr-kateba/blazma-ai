@@ -34,7 +34,7 @@ const DEFAULTS = Object.freeze({
   voiceLang: 'ui', // the spoken language: 'ui' (Arabic with the Arabic interface), 'auto', 'ar', 'en'
   codeComplete: false, // code completion in VS Code with a small coding model (coder.js)
   coderKey: '', // that server's key, kept so Continue's settings stay valid
-  ttsEngine: 'auto', // reading aloud: 'auto' (Blazma's Arabic voice when downloaded), 'blazma' or 'windows'
+  ttsEngine: 'auto', // reading aloud: 'auto' (the app's Arabic voice when downloaded), 'blazma' (that voice always; id kept from 1.0) or 'windows'
   shareDeviceInfo: false, // add a hardware summary to the system prompt (monitor.modelSummary)
   monitorIntervalMs: 2000,
   theme: 'dark', // 'dark' | 'light' | 'system' (follows Windows)

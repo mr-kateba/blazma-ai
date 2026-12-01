@@ -80,7 +80,7 @@ async function start(cfg) {
     s.pending.clear();
   });
   try {
-    await request(s, 'initialize', { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'Blazma AI', version: app.getVersion() } }, 60000);
+    await request(s, 'initialize', { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'Nakhla AI', version: app.getVersion() } }, 60000);
     s.proc.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
     const res = await request(s, 'tools/list', {});
     s.tools = (res.tools || []).slice(0, 64).map((t) => ({ name: String(t.name), description: String(t.description || '').slice(0, 1000), inputSchema: t.inputSchema || { type: 'object', properties: {} } }));

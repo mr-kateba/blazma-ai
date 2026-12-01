@@ -1,11 +1,11 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 const phase = (win) => win.evaluate(() => window.blazma.getSetupState().then(s => s.phase + ':' + s.modelId));
 (async () => {
-  fs.rmSync(SP + '/e2e-home/Blazma AI/custom-models.json', { force: true });
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  fs.rmSync(SP + '/e2e-home/Nakhla AI/custom-models.json', { force: true });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', e => logs.push('pageerror: ' + e.message)); win.on('console', m => m.type() === 'error' && logs.push(m.text()));
   win.on('dialog', d => d.accept()); await win.evaluate(() => new MutationObserver(() => { const b = document.querySelector('.dlg-ok'); if (b) b.click(); }).observe(document.body, { childList: true })); // accept in-app confirmations (lib/dialog.js)
@@ -54,7 +54,7 @@ const phase = (win) => win.evaluate(() => window.blazma.getSetupState().then(s =
     console.log('add', JSON.stringify(hf), '->', await win.textContent('.add-status'));
   }
   console.log('cards:\n ' + (await cards()).join('\n '));
-  console.log('custom file:', fs.readFileSync(SP + '/e2e-home/Blazma AI/custom-models.json', 'utf8').slice(0, 300));
+  console.log('custom file:', fs.readFileSync(SP + '/e2e-home/Nakhla AI/custom-models.json', 'utf8').slice(0, 300));
   await win.screenshot({ path: SP + '/models-3.png', fullPage: true });
   await win.click('.model-card:has-text("TestOne") button:has-text("إزالة")'); await win.waitForTimeout(600);
   console.log('after remove custom:', (await cards()).length, 'cards');

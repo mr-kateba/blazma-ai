@@ -5,13 +5,13 @@
 // switching back restores Arabic. Both dictionaries have the same keys.
 const { _electron } = require('playwright-core');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ' | ' + info : ''}`); if (!ok) failed++; };
 const ARABIC = /[؀-ۿ]/;
 
 const launch = async () => {
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   await win.setViewportSize({ width: 1280, height: 820 });
   return { app, win };

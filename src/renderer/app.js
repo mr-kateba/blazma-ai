@@ -5,7 +5,6 @@ import { setSettingsVisible } from './pages/settings.js';
 import { setStudioVisible, openCodeInStudio } from './pages/studio.js';
 import { initModels, setModelsVisible } from './pages/models.js';
 import { initOverlay, setOverlayChatVisible } from './pages/overlay.js';
-import { setToolsVisible } from './pages/tools.js';
 import { setEnginesVisible } from './pages/engines.js';
 import { el } from './lib/dom.js';
 import { initTooltips } from './lib/tooltip.js';
@@ -13,7 +12,7 @@ import { startTour } from './lib/tour.js';
 import { initPalette } from './lib/palette.js';
 import { confirmDialog } from './lib/dialog.js';
 
-const PAGES = ['chat', 'studio', 'device', 'models', 'engines', 'tools', 'settings'];
+const PAGES = ['chat', 'studio', 'device', 'models', 'engines', 'settings'];
 
 // Interface language (Settings > General): writing direction and the fixed
 // labels of index.html.
@@ -58,7 +57,6 @@ function showPage(name) {
   setStudioVisible(name === 'studio');
   setModelsVisible(name === 'models');
   setSettingsVisible(name === 'settings');
-  setToolsVisible(name === 'tools');
   setEnginesVisible(name === 'engines');
   setOverlayChatVisible(name === 'chat');
 }

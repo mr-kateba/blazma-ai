@@ -1,7 +1,7 @@
 // Audio and video in the chat: a short mp3 and a 10.6-minute mp4 (two
 // pieces), transcribed with whisper.cpp, then a question about the video.
 const path = require('node:path');
-const M = 'D:/Dev/blazma-ai-testdata/media/';
+const M = require('node:path').join(process.argv[2], 'media') + '/'; // the data folder given to shots.js
 module.exports = async ({ win, log, shot }) => {
   await win.evaluate(() => window.blazma.updateSettings({ voiceModel: 'small', kbEnabled: false, webSearch: false }));
   await win.click('.nav-item[data-page="chat"]');

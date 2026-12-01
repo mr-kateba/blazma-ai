@@ -2,7 +2,7 @@
 
 // Finds, downloads, verifies and tests a Windows build of llama.cpp from the
 // latest GitHub release. Asset names are read from the release at runtime and
-// matched by pattern; see docs/PLAN.md for the naming this relies on.
+// matched by pattern (findRelease below).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,7 +22,7 @@ const currentFile = () => path.join(paths.engineRoot(), 'current.json');
 async function githubJson(url) {
   let res;
   try {
-    res = await net.fetch(url, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Blazma-AI' } });
+    res = await net.fetch(url, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Nakhla-AI' } });
   } catch (err) {
     throw new AppError('network', err.message);
   }

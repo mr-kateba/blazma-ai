@@ -1,12 +1,12 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs'); const cp = require('child_process');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, OLLAMA_MODELS: SP + '/fake-ollama', XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, OLLAMA_MODELS: SP + '/fake-ollama', BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 const phase = (win) => win.evaluate(() => window.blazma.getSetupState().then(s => s.phase + ':' + s.modelId + ':vision=' + s.vision));
 (async () => {
-  fs.rmSync(SP + '/e2e-home/Blazma AI/custom-models.json', { force: true });
-  { const f = SP + '/e2e-home/Blazma AI/settings.json'; const st = JSON.parse(fs.readFileSync(f, 'utf8')); st.activeModelId = 'qwen3.5-2b'; fs.writeFileSync(f, JSON.stringify(st)); }
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  fs.rmSync(SP + '/e2e-home/Nakhla AI/custom-models.json', { force: true });
+  { const f = SP + '/e2e-home/Nakhla AI/settings.json'; const st = JSON.parse(fs.readFileSync(f, 'utf8')); st.activeModelId = 'qwen3.5-2b'; fs.writeFileSync(f, JSON.stringify(st)); }
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', e => logs.push('pageerror: ' + e.message)); win.on('console', m => m.type() === 'error' && logs.push('console: ' + m.text().slice(0, 200)));
   win.on('dialog', d => d.accept()); await win.evaluate(() => new MutationObserver(() => { const b = document.querySelector('.dlg-ok'); if (b) b.click(); }).observe(document.body, { childList: true })); // accept in-app confirmations (lib/dialog.js)

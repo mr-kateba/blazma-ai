@@ -239,7 +239,7 @@ function registerIpc({ setup, monitor, getWindow }) {
       }),
     ),
   );
-  // Blazma's own Arabic voice for "استمع" (tts.js).
+  // The app's own Arabic voice for "استمع" (tts.js).
   handle('tts:status', () => tts.status());
   handle('tts:plan', () => wrap(() => tts.plan()));
   handle('tts:install', () =>

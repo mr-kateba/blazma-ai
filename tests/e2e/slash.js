@@ -5,14 +5,14 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ' | ' + info : ''}`); if (!ok) failed++; };
 // Until the n-th reply is finished (the stop button is gone again).
 const replies = async (win, n) => { for (let i = 0; i < 240; i++) { if ((await win.locator('.msg-ai').count()) >= n && !(await win.locator('#btn-stop-gen').isVisible())) return; await win.waitForTimeout(500); } };
 
 (async () => {
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   await win.setViewportSize({ width: 1280, height: 820 });
   const logs = []; win.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
@@ -82,7 +82,7 @@ const replies = async (win, n) => { for (let i = 0; i < 240; i++) { if ((await w
   for (let i = 0; i < 60 && (await win.locator('#btn-stop-gen').isVisible()); i++) await win.waitForTimeout(500);
 
   // Saved with the chat, shown again when reopened.
-  const dir = SP + '/e2e-home/Blazma AI/chats';
+  const dir = SP + '/e2e-home/Nakhla AI/chats';
   const saved = fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8'))).find((c) => c.messages.some((m) => m.command === 'translate'));
   check('the command is saved with the chat', Boolean(saved));
   await win.reload(); await win.waitForLoadState('load');

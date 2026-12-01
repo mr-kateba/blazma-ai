@@ -2,12 +2,12 @@ const { _electron } = require('playwright-core');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, HOME: SP + '/imp/lmhome', PATH: `${SP}/fakebin:${process.env.PATH}`, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, HOME: SP + '/imp/lmhome', PATH: `${SP}/fakebin:${process.env.PATH}`, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 const phase = (win) => win.evaluate(() => window.blazma.getSetupState().then((s) => s.phase + ':' + s.modelId));
 const rows = (win) => win.locator('.ollama-row').allInnerTexts().then((a) => a.map((t) => t.replace(/\s+/g, ' ')));
 (async () => {
-  fs.writeFileSync(SP + '/e2e-home/Blazma AI/custom-models.json', '[]');
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  fs.writeFileSync(SP + '/e2e-home/Nakhla AI/custom-models.json', '[]');
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', (e) => logs.push('pageerror: ' + e.message)); win.on('console', (m) => m.type() === 'error' && logs.push('console: ' + m.text().slice(0, 200)));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1366, 900));
@@ -42,7 +42,7 @@ const rows = (win) => win.locator('.ollama-row').allInnerTexts().then((a) => a.m
     await win.waitForTimeout(1000);
     console.log('drop', files[0].split('/').pop(), '->', await win.textContent('.local-models .add-status'));
   }
-  const custom = JSON.parse(fs.readFileSync(SP + '/e2e-home/Blazma AI/custom-models.json', 'utf8'));
+  const custom = JSON.parse(fs.readFileSync(SP + '/e2e-home/Nakhla AI/custom-models.json', 'utf8'));
   console.log('custom:', custom.map((m) => `${m.name} [${m.source}] ${m.sizeBytes} mmproj=${Boolean(m.mmproj)} ${m.path.split('/').slice(-2).join('/')}`));
   // run the split model
   const split = custom.find((m) => m.path.includes('MySplit'));

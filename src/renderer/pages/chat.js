@@ -685,7 +685,7 @@ function compareColumn(msg, cmpMsg, index) {
   return col;
 }
 
-// Downloads Blazma's Arabic voice after the user agrees. True when it is ready.
+// Downloads the app's Arabic voice after the user agrees. True when it is ready.
 async function offerBlazmaVoice() {
   const plan = await window.blazma.ttsPlan();
   const mb = plan.ok ? Math.round(plan.result.bytes / 1e6) : 85;

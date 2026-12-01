@@ -1,12 +1,7 @@
-// The new 0.2.0 pages and settings: tools page, memory (and /تذكر in the
+// The 0.2.0 settings: memory (and /تذكر in the
 // chat, then a reply that uses it), quick assistant settings, tasks (with a
 // real run), crash log.
 module.exports = async ({ app, win, shot, log }) => {
-  await win.click('.nav-item[data-page="tools"]');
-  await win.waitForTimeout(600);
-  log('tool cards', await win.locator('.tool-card').count());
-  await shot('tools');
-
   // memory from the chat
   await win.evaluate(() => window.blazma.updateSettings({ memory: [], webSearch: false }));
   await win.click('.nav-item[data-page="chat"]');

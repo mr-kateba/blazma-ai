@@ -1,6 +1,6 @@
 // Every page of the app, plus the chat with a short conversation (ASK=...).
 module.exports = async ({ win, shot }) => {
-  for (const page of ['chat', 'engines', 'models', 'device', 'settings', 'tools']) {
+  for (const page of ['chat', 'engines', 'models', 'device', 'settings']) {
     await win.click(`.nav-item[data-page="${page}"]`);
     await win.waitForTimeout(['engines', 'settings'].includes(page) ? 4000 : 1200);
     await shot(`page-${page}`);

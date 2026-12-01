@@ -1,7 +1,7 @@
 const { _electron } = require('playwright-core');
 const zlib = require('zlib'); const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 // Minimal PNG: white 256x256 with a red filled circle.
 function png() {
   const W = 256, H = 256, raw = Buffer.alloc((W * 3 + 1) * H);
@@ -12,13 +12,13 @@ function png() {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 (async () => {
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('pageerror', e => logs.push('pageerror: ' + e.message)); win.on('console', m => m.type() === 'error' && logs.push(m.text()));
   const seen = new Set(); let s;
   for (let i = 0; i < 1200; i++) { s = await win.evaluate(() => window.blazma.getSetupState()); if (!seen.has(s.phase)) { seen.add(s.phase); console.log('phase', s.phase, s.progress ? JSON.stringify(s.progress) : ''); } if (s.phase === 'ready' || s.phase === 'error') break; await win.waitForTimeout(500); }
   console.log('vision:', s.vision, '| attach button visible:', await win.isVisible('#btn-attach'));
-  const m = JSON.parse(fs.readFileSync(SP + '/e2e-home/Blazma AI/models.json', 'utf8'));
+  const m = JSON.parse(fs.readFileSync(SP + '/e2e-home/Nakhla AI/models.json', 'utf8'));
   console.log('manifest files:', Object.values(m)[0].files.map(f => f.path).join(', '));
   await win.setInputFiles('#file-input', { name: 'circle.png', mimeType: 'image/png', buffer: png() });
   await win.waitForTimeout(500);

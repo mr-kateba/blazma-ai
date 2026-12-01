@@ -4,8 +4,8 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
-const launch = () => _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const launch = () => _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
 async function ready(win) { for (let i = 0; i < 600 && (await win.evaluate(() => window.blazma.getSetupState().then(s => s.phase))) !== 'ready'; i++) await win.waitForTimeout(300); }
 async function waitIdle(win) { await win.waitForTimeout(1200); await win.waitForSelector('#btn-send:not([hidden])', { timeout: 900000 }); await win.waitForTimeout(400); }
 let failed = 0;
@@ -14,13 +14,13 @@ const lastAi = (win) => win.locator('.msg-ai .msg-body').last().innerText();
 const navOf = (win, sel) => win.locator(`${sel} .branch-count`).allTextContents();
 
 (async () => {
-  fs.rmSync(SP + '/e2e-home/Blazma AI/chats', { recursive: true, force: true });
+  fs.rmSync(SP + '/e2e-home/Nakhla AI/chats', { recursive: true, force: true });
   let app = await launch(); let win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; const watch = (w) => { w.on('pageerror', e => logs.push('pageerror: ' + e.message)); w.on('console', m => m.type() === 'error' && logs.push(m.text())); }; watch(win);
   await ready(win);
   if (await win.evaluate(() => localStorage.getItem('blazma.persona'))) { await win.evaluate(() => localStorage.removeItem('blazma.persona')); await win.reload(); await win.waitForLoadState('load'); await ready(win); }
   if ((await win.evaluate(() => window.blazma.getSetupState())).modelId !== 'qwen3.5-2b') { await win.evaluate(() => window.blazma.modelsUse('qwen3.5-2b')); await win.waitForTimeout(800); await ready(win); }
-  // Windows voices here (Blazma's own voice has its own test, tts.js).
+  // Windows voices here (The app's own voice has its own test, tts.js).
   await win.evaluate(() => window.blazma.updateSettings({ webSearch: false, kbInChat: false, ttsEngine: 'windows' }));
 
   await win.fill('#chat-input', 'اذكر اسم لون واحد فقط بكلمة واحدة.'); await win.press('#chat-input', 'Enter'); await waitIdle(win);

@@ -109,8 +109,8 @@ function createWindow() {
     resizable: true,
     alwaysOnTop: true,
     skipTaskbar: true,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e1014' : '#f5f6f8',
-    title: 'Blazma AI',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0b0c' : '#f3f3f0',
+    title: 'Nakhla AI',
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
       contextIsolation: true,
@@ -209,7 +209,8 @@ function register(key, kind = 'text') {
 
 function apply() {
   const s = settings.get();
-  if (s.quickEnabled) {
+  // Screenshots and tests (BLAZMA_OFFSCREEN): no system-wide shortcuts.
+  if (s.quickEnabled && !process.env.BLAZMA_OFFSCREEN) {
     startHelper();
     const a = register(s.quickKey, 'text');
     const b = register(s.quickScreenKey, 'screen');

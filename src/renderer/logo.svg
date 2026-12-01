@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB300"/><stop offset="1" stop-color="#FF3D00"/></linearGradient>
-<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF6D00" stop-opacity="0.55"/><stop offset="1" stop-color="#FF6D00" stop-opacity="0"/></radialGradient></defs>
-<path d="M42.21,8.50 Q50.00,4.00 57.79,8.50 L82.04,22.50 Q89.84,27.00 89.84,36.00 L89.84,64.00 Q89.84,73.00 82.04,77.50 L57.79,91.50 Q50.00,96.00 42.21,91.50 L17.96,77.50 Q10.16,73.00 10.16,64.00 L10.16,36.00 Q10.16,27.00 17.96,22.50 Z" fill="url(#g)"/>
-<path d="M43.94,13.50 Q50.00,10.00 56.06,13.50 L78.58,26.50 Q84.64,30.00 84.64,37.00 L84.64,63.00 Q84.64,70.00 78.58,73.50 L56.06,86.50 Q50.00,90.00 43.94,86.50 L21.42,73.50 Q15.36,70.00 15.36,63.00 L15.36,37.00 Q15.36,30.00 21.42,26.50 Z" fill="#16161b"/>
-<circle cx="50" cy="50" r="26" fill="url(#glow)"/>
-<path d="M50,30 Q50,51 71,51 Q50,51 50,72 Q50,51 29,51 Q50,51 50,30 Z" fill="url(#g)"/>
-<path d="M67,26 Q67,33 74,33 Q67,33 67,40 Q67,33 60,33 Q67,33 67,26 Z" fill="#FFB300"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" fill="#1C1C1F"/><rect width="34" height="3" fill="#F5C518"/><path d="M10 11h14v9h-8l-4 4v-4h-2z" fill="none" stroke="#F3F3F0" stroke-width="2"/></svg>

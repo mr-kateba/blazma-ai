@@ -1,4 +1,4 @@
-// Blazma's own reading voice (Piper, main/tts.js). The mock serves Piper's
+// The app's own reading voice (Piper, main/tts.js). The mock serves Piper's
 // Linux build (the app's pinned sha256 is checked) and, in place of the Arabic
 // voice, Piper's small English test voice under the same Hugging Face path.
 // Checks: "استمع" offers the download when no voice can read Arabic; the
@@ -9,14 +9,14 @@ const { _electron } = require('playwright-core');
 const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
 const W = SP + '/whisper';
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999', BLAZMA_PIPER_BASE: 'http://127.0.0.1:18999/files', BLAZMA_WHISPER_SERVER: W + '/whisper-bin-ubuntu-x64/whisper-server', BLAZMA_WHISPER_MODEL: W + '/ggml-small-q5_1.bin' };
-const USER = SP + '/e2e-home/Blazma AI';
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999', BLAZMA_PIPER_BASE: 'http://127.0.0.1:18999/files', BLAZMA_WHISPER_SERVER: W + '/whisper-bin-ubuntu-x64/whisper-server', BLAZMA_WHISPER_MODEL: W + '/ggml-small-q5_1.bin' };
+const USER = SP + '/e2e-home/Nakhla AI';
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ' | ' + info : ''}`); if (!ok) failed++; };
 
 (async () => {
   fs.rmSync(USER + '/tts', { recursive: true, force: true });
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   await win.setViewportSize({ width: 1280, height: 820 });
   const logs = []; win.on('pageerror', (e) => logs.push('pageerror: ' + e.message)); win.on('console', (m) => m.type() === 'error' && logs.push('console: ' + m.text()));
@@ -39,8 +39,8 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${
 
   // Download from settings.
   await win.click('.nav-item[data-page="settings"]'); await win.click('.set-toc button[data-target="chat"]');
-  await win.click('button:has-text("تنزيل صوت Blazma")');
-  for (let i = 0; i < 120 && !(await win.locator('text=صوت Blazma العربي منزّل').count()); i++) await win.waitForTimeout(500);
+  await win.click('button:has-text("تنزيل صوت نخلة")');
+  for (let i = 0; i < 120 && !(await win.locator('text=صوت نخلة العربي منزّل').count()); i++) await win.waitForTimeout(500);
   const st = await win.evaluate(() => window.blazma.ttsStatus());
   check('voice downloaded and checked (pinned sha256 of the program)', st.installed && fs.existsSync(USER + '/tts/bin/piper/piper') && fs.existsSync(USER + '/tts/voices/ar_JO-kareem-medium.onnx'));
   await win.screenshot({ path: SP + '/tts-1-settings.png' });

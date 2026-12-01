@@ -61,7 +61,7 @@ async function run(id) {
     markRun(id);
     const win = deps.getWindow();
     if (win && !win.isDestroyed()) win.webContents.send('tasks:done', { chatId, title: task.title });
-    if (Notification.isSupported()) {
+    if (Notification.isSupported() && !process.env.BLAZMA_OFFSCREEN) {
       const n = new Notification({ title: task.title, body: out.content.replace(/[#*_`>]/g, '').slice(0, 180) });
       n.on('click', () => {
         const w = deps.getWindow();

@@ -214,7 +214,7 @@ export async function setStudioVisible(v) {
 }
 
 // "افتح في VS Code" on a code block in the chat: saved as a file in its own
-// folder under "Blazma Projects", then opened here.
+// folder under the projects folder, then opened here.
 export async function openCodeInStudio(code, lang) {
   await window.blazma.vscodeSnippet(code, lang);
   window.dispatchEvent(new CustomEvent('blazma:show-page', { detail: 'studio' }));

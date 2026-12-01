@@ -10,7 +10,7 @@ const { net: electronNet } = require('electron');
 const { AppError } = require('./errors');
 
 const SEARCH_URL = 'https://html.duckduckgo.com/html/';
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Blazma-AI';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Nakhla-AI';
 const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const MAX_PAGE_CHARS = 6000;
 

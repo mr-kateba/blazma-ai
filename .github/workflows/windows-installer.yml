@@ -1,4 +1,4 @@
-# Builds the Windows installer (Blazma-AI-Setup-<version>.exe) on Windows.
+# Builds the Windows installer (Nakhla-AI-Setup-<version>.exe) on Windows.
 # - Run it by hand from the Actions tab: the installer is attached to the run.
 # - Push a tag like v0.1.0, or run it by hand with "release" ticked: the
 #   installer is also uploaded to a DRAFT GitHub release (notes from
@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          gh release create "v$VERSION" dist/*.exe dist/*.exe.sig dist/*.exe.blockmap dist/latest.yml --draft --title "Blazma AI $VERSION" --notes-file "docs/releases/v$VERSION.md"
+          gh release create "v$VERSION" dist/*.exe dist/*.exe.sig dist/*.exe.blockmap dist/latest.yml --draft --title "Nakhla AI $VERSION" --notes-file "docs/releases/v$VERSION.md"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Draft release
@@ -65,9 +65,9 @@ jobs:
           # latest.yml and the blockmap let the app update itself (electron-updater).
           DRAFT=$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null || echo none)
           if [ "$DRAFT" = none ]; then
-            gh release create "v$VERSION" $FILES --draft --target "$GITHUB_SHA" --title "Blazma AI $VERSION" --notes-file "docs/releases/v$VERSION.md"
+            gh release create "v$VERSION" $FILES --draft --target "$GITHUB_SHA" --title "Nakhla AI $VERSION" --notes-file "docs/releases/v$VERSION.md"
           elif [ "$DRAFT" = true ]; then
-            gh release edit "v$VERSION" --target "$GITHUB_SHA" --title "Blazma AI $VERSION" --notes-file "docs/releases/v$VERSION.md"
+            gh release edit "v$VERSION" --target "$GITHUB_SHA" --title "Nakhla AI $VERSION" --notes-file "docs/releases/v$VERSION.md"
             gh release upload "v$VERSION" $FILES --clobber
           else
             echo "::error::v$VERSION is already published; raise the version in package.json first."
@@ -85,7 +85,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v7
         with:
-          name: Blazma-AI-Setup
+          name: Nakhla-AI-Setup
           path: |
             dist/*.exe
             dist/*.exe.sig

@@ -15,7 +15,7 @@ module.exports = async ({ app, win, shot, log }) => {
   await win.waitForTimeout(600);
   await shot('update-bar');
 
-  const file = 'D:/Dev/blazma-ai-testdata/backup-test.json';
+  const file = require('node:path').join(process.argv[2], 'backup-test.json');
   await app.evaluate(({ dialog }, f) => {
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: f });
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] });

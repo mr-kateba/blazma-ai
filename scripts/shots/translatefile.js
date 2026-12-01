@@ -2,7 +2,7 @@
 // Arabic. The save dialog and the folder window are replaced for the test so
 // nothing opens on the screen.
 const path = require('node:path');
-const M = 'D:/Dev/blazma-ai-testdata/media/';
+const M = require('node:path').join(process.argv[2], 'media') + '/'; // the data folder given to shots.js
 module.exports = async ({ app, win, log, shot }) => {
   await app.evaluate(({ dialog, shell }, out) => {
     let n = 0;

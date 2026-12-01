@@ -78,7 +78,7 @@ function modelCard(m) {
     actions.append(el('button', { type: 'button', class: 'btn', disabled: true }, state.phase === 'waiting-network' ? M.waitingNetwork : pct != null ? M.downloading(pct) : M.starting));
   } else {
     actions.append(
-      el('button', { type: 'button', class: 'btn primary', onclick: () => window.blazma.modelsUse(m.id) }, m.downloaded ? M.use : M.download),
+      el('button', { type: 'button', class: m.downloaded ? 'btn primary' : 'btn', onclick: () => window.blazma.modelsUse(m.id) }, m.downloaded ? M.use : M.download),
     );
   }
   if (m.onDisk > 0 && !isActive && !isStarting) {

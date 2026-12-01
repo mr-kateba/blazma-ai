@@ -25,7 +25,7 @@ function kindOf(name) {
 
 function runWorker(kind, bytes) {
   return new Promise((resolve, reject) => {
-    const child = utilityProcess.fork(path.join(__dirname, 'doc-worker.js'), [], { serviceName: 'Blazma document reader', stdio: 'ignore' });
+    const child = utilityProcess.fork(path.join(__dirname, 'doc-worker.js'), [], { serviceName: 'Nakhla AI document reader', stdio: 'ignore' });
     let settled = false;
     const finish = (fn, value) => {
       if (settled) return;

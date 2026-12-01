@@ -71,7 +71,7 @@ function findExe(dir, depth = 3) {
 async function json(url, headers = {}) {
   let res;
   try {
-    res = await net.fetch(url, { headers: { 'User-Agent': 'Blazma-AI', ...headers } });
+    res = await net.fetch(url, { headers: { 'User-Agent': 'Nakhla-AI', ...headers } });
   } catch (err) {
     throw new AppError('network', err.message);
   }

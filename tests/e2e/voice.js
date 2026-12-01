@@ -8,14 +8,14 @@ const fs = require('fs');
 const { execSync } = require('child_process');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
 const W = SP + '/whisper';
-const env = { ...process.env, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999', BLAZMA_WHISPER_SERVER: W + '/whisper-bin-ubuntu-x64/whisper-server', BLAZMA_WHISPER_MODEL: W + '/ggml-small-q5_1.bin' };
+const env = { ...process.env, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999', BLAZMA_WHISPER_SERVER: W + '/whisper-bin-ubuntu-x64/whisper-server', BLAZMA_WHISPER_MODEL: W + '/ggml-small-q5_1.bin' };
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ' | ' + info : ''}`); if (!ok) failed++; };
 const transcribe = (win, file) => win.evaluate((b) => window.blazma.voiceTranscribe(new Uint8Array(b)), [...fs.readFileSync(file)]);
 
 (async () => {
   const app = await _electron.launch({
-    executablePath: root + '/node_modules/electron/dist/electron',
+    executablePath: require('electron'),
     args: [root, '--no-sandbox', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${W}/ar-sample.wav`],
     cwd: root, env,
   });

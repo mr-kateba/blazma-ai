@@ -63,7 +63,7 @@ function status() {
 async function voiceFiles() {
   let res;
   try {
-    res = await net.fetch(`${HF}/api/models/${VOICE_REPO}/tree/${VOICE_REV}/${VOICE_DIR}`, { headers: { 'User-Agent': 'Blazma-AI' } });
+    res = await net.fetch(`${HF}/api/models/${VOICE_REPO}/tree/${VOICE_REV}/${VOICE_DIR}`, { headers: { 'User-Agent': 'Nakhla-AI' } });
   } catch (err) {
     throw new AppError('network', err.message);
   }

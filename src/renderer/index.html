@@ -5,7 +5,7 @@
   <!-- The main process also sends a CSP header that narrows connect-src to the exact server port. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:*; frame-src app://preview; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blazma AI</title>
+  <title>Nakhla AI</title>
   <link rel="stylesheet" href="styles.css">
   <script src="vendor/katex.min.js"></script>
   <script type="module" src="app.js"></script>
@@ -16,7 +16,7 @@
       <div class="brand">
         <img class="brand-mark" src="logo.svg" alt="" aria-hidden="true">
         <div>
-          <div class="brand-name" dir="ltr">Blazma AI</div>
+          <div class="brand-name" dir="ltr">Nakhla AI</div>
           <div class="brand-sub" data-i18n="brandSub">ذكاء اصطناعي يعمل على جهازك</div>
         </div>
       </div>
@@ -41,10 +41,6 @@
         <button class="nav-item" type="button" data-page="engines">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
           <span data-i18n="navEngines">المحركات</span>
-        </button>
-        <button class="nav-item" type="button" data-page="tools">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.5v9M7.8 10l8.4 4.9M16.2 10l-8.4 4.9"/></svg>
-          <span data-i18n="navTools">أدوات بلازما</span>
         </button>
         <button class="nav-item" type="button" data-page="settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
@@ -161,14 +157,6 @@
           <p data-i18n="enginesDesc">المحرك هو البرنامج اللي يشغّل الموديل على جهازك. اختر الأنسب لكرت شاشتك، أو اربط برنامج عندك مثل Ollama.</p>
         </header>
         <div id="engines-root"></div>
-      </section>
-
-      <section class="page" data-page="tools" hidden>
-        <header class="page-head">
-          <h1 data-i18n="toolsTitle">أدوات بلازما</h1>
-          <p data-i18n="toolsDesc">باقي أدوات العائلة: مجانية ومفتوحة المصدر وبواجهة عربية.</p>
-        </header>
-        <div id="tools-root"></div>
       </section>
 
       <section class="page" data-page="settings" hidden>

@@ -112,7 +112,7 @@ function chatSection() {
     (v) => save({ temperature: v === 'auto' ? null : Number(v) }),
   );
 
-  // Reading voice: which one, and Blazma's own voice downloaded here too.
+  // Reading voice: which one, and the app's own voice downloaded here too.
   const ttsSelect = select([['auto', S.chat.ttsAuto], ['blazma', S.chat.ttsBlazma], ['windows', S.chat.ttsWindows]], values.ttsEngine || 'auto', (v) => save({ ttsEngine: v }));
   const ttsBox = el('div', { class: 'row' });
   const renderTts = async () => {
@@ -575,11 +575,14 @@ function renderUpdates() {
 function aboutSection(appInfo) {
   const repo = el('button', { type: 'button', class: 'btn ghost small' }, S.about.source);
   repo.addEventListener('click', () => window.blazma.openRelease('https://github.com/mr-kateba/blazma-ai/releases/'));
+  const family = el('button', { type: 'button', class: 'btn ghost small' }, S.about.familyBtn);
+  family.addEventListener('click', () => window.blazma.openExternal('https://github.com/mr-kateba/blazma-launcher-releases/releases/latest'));
   return section(
     'about',
     S.about.title,
     null,
-    item('Blazma AI', S.about.version(appInfo.version), repo),
+    item('Nakhla AI', S.about.version(appInfo.version), repo),
+    item(S.about.family, S.about.familyDesc, family),
     item(S.about.privacy, S.about.privacyDesc, null),
     item(S.about.credits, S.about.creditsDesc, null),
     crashItem(),

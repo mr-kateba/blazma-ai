@@ -1,15 +1,15 @@
 // Reads a reply aloud, with one of two voices:
-// - Blazma's own Arabic voice (Piper on this computer, main/tts.js), which
+// - the app's own Arabic voice (Piper on this computer, main/tts.js), which
 //   works on any Windows once downloaded;
 // - the voices installed in Windows (Web Speech API, offline). Arabic text
 //   needs an Arabic voice, which Windows adds with the Arabic speech pack.
-// settings.ttsEngine: 'auto' (Blazma's voice for Arabic when it is there,
+// settings.ttsEngine: 'auto' (the app's voice for Arabic when it is there,
 // Windows otherwise), 'blazma' or 'windows'.
 
 import { detectDir } from './dom.js';
 
 let speaking = null; // the button of the reply being read
-let session = null; // Blazma voice playback: { ctx, source, stopped }
+let session = null; // own-voice playback: { ctx, source, stopped }
 
 // Markdown to plain sentences: no code blocks, links read by their text.
 function plain(markdown) {
@@ -90,7 +90,7 @@ async function speakWindows(clean, arabic, button) {
   return { ok: true };
 }
 
-// Blazma's voice: each piece is made in the main process (WAV bytes) and
+// The app's voice: each piece is made in the main process (WAV bytes) and
 // played with Web Audio, one after the other.
 async function speakBlazma(clean, button) {
   const ctx = new AudioContext();
@@ -130,9 +130,9 @@ async function speakBlazma(clean, button) {
 }
 
 // Returns { ok } or { ok: false, reason: 'no-arabic-voice' | 'no-voice' |
-// 'offer-blazma' (Blazma's voice would read it but is not downloaded) |
+// 'offer-blazma' (the app's voice would read it but is not downloaded) |
 // 'blazma-failed' }. Resolves when reading has started (Windows) or ended
-// (Blazma's voice); the button gets 'speech-end' when it stops.
+// (the app's voice); the button gets 'speech-end' when it stops.
 export async function speak(text, button) {
   if (speaking === button) {
     stopSpeaking();

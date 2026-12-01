@@ -1,4 +1,4 @@
-// Prepares tests/.work for the end-to-end tests (Linux, run once):
+// Prepares tests/.work for the end-to-end tests (run once):
 // - small real models from Hugging Face (Qwen3.5 0.8B and 2B, with their
 //   vision projectors), served to the app by fixtures/mock-hf.js;
 // - a fake nvidia-smi (fixtures/fakebin), a fake Ollama folder, a fake
@@ -154,7 +154,7 @@ function main() {
 
   // Start with the small CPU model chosen, so the first test downloads it
   // from the mock server instead of stopping at the "choose a model" screen.
-  const home = path.join(WORK, 'e2e-home', 'Blazma AI');
+  const home = path.join(WORK, 'e2e-home', 'Nakhla AI');
   mkdir(home);
   const settingsFile = path.join(home, 'settings.json');
   if (!fs.existsSync(settingsFile)) fs.writeFileSync(settingsFile, JSON.stringify({ activeModelId: 'qwen3.5-2b', tourDone: true }));

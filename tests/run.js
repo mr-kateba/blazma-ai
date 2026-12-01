@@ -2,14 +2,16 @@
 // Each test launches the real app with Playwright, a mock Hugging Face
 // server and a fake nvidia-smi, and prints what it checked.
 //
-// Usage (Linux):  xvfb-run -a node tests/run.js [name ...]
-//   no names = all tests below; "packaged" needs `npx electron-builder --linux dir` first.
+// Usage: node tests/run.js [name ...]
+//   The app runs off the screen (BLAZMA_OFFSCREEN) with its own data folder
+//   under tests/.work, never the installed app's.
+//   no names = all tests below; "packaged" needs `npx electron-builder --win dir` first.
 //   kb, voice and image need `FEATURES=1 node tests/setup.js`; they are
 //   skipped when their files are missing.
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 
 const WORK = path.join(__dirname, '.work');
 const ALL = ['chat', 'chats', 'ui', 'branches', 'close-busy', 'persona', 'files', 'vision', 'models', 'catalog', 'local', 'idle', 'theme', 'kb', 'voice', 'image', 'vscode', 'import', 'api', 'lhm', 'overlay', 'device', 'buttons', 'slash', 'organize', 'tts', 'lang'];
@@ -28,7 +30,7 @@ function startMockHf() {
     env: { ...process.env, RATE: '400000000' },
     stdio: ['ignore', log, log],
   });
-  spawnSync('sleep', ['1']);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
   return child;
 }
 
@@ -57,7 +59,7 @@ async function main() {
   const names = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
   // A full run starts from a clean profile (downloaded models are kept).
   if (!process.argv.slice(2).length) {
-    const home = path.join(WORK, 'e2e-home', 'Blazma AI');
+    const home = path.join(WORK, 'e2e-home', 'Nakhla AI');
     for (const f of fs.existsSync(home) ? fs.readdirSync(home) : []) if (f !== 'models') fs.rmSync(path.join(home, f), { recursive: true, force: true });
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'settings.json'), JSON.stringify({ activeModelId: 'qwen3.5-2b', tourDone: true }));

@@ -1,11 +1,11 @@
 const { _electron } = require('playwright-core');
 const fs = require('fs');
 const SP = process.argv[2], root = require('path').resolve(__dirname, '../..');
-const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, XDG_CONFIG_HOME: SP + '/e2e-home', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
+const env = { ...process.env, PATH: `${SP}/fakebin:${process.env.PATH}`, BLAZMA_USER_DATA: SP + '/e2e-home/Nakhla AI', BLAZMA_OFFSCREEN: '1', BLAZMA_LLAMA_SERVER: SP + '/llama.cpp/build/bin/llama-server', BLAZMA_HF_ENDPOINT: 'http://127.0.0.1:18999' };
 const setTemp = (t, thermal = 'Not Active') => { fs.writeFileSync(SP + '/fakebin/temp', String(t)); fs.writeFileSync(SP + '/fakebin/thermal', thermal); };
 (async () => {
   setTemp(62);
-  const app = await _electron.launch({ executablePath: root + '/node_modules/electron/dist/electron', args: [root, '--no-sandbox'], cwd: root, env });
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox'], cwd: root, env });
   const win = await app.firstWindow(); await win.waitForLoadState('load');
   const logs = []; win.on('console', m => logs.push(m.type() + ': ' + m.text())); win.on('pageerror', e => logs.push('pageerror: ' + e.message));
   await win.evaluate(() => { window.__samples = 0; window.blazma.onMonitorSample(() => window.__samples++); });

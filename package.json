@@ -1,8 +1,8 @@
 {
   "name": "blazma-ai",
-  "productName": "Blazma AI",
-  "version": "1.0.1",
-  "description": "تطبيق ويندوز عربي لمحادثة ذكاء اصطناعي محلي ومراقبة الجهاز",
+  "productName": "Nakhla AI",
+  "version": "1.1.0",
+  "description": "Nakhla AI: تطبيق ويندوز عربي لمحادثة ذكاء اصطناعي محلي ومراقبة الجهاز",
   "main": "src/main/main.js",
   "author": "mr-kateba",
   "license": "MIT",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "com.blazma.ai",
-    "productName": "Blazma AI",
+    "productName": "Nakhla AI",
     "files": [
       "src/**/*",
       "catalog.json",
@@ -42,8 +42,8 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
-      "legalTrademarks": "Blazma AI"
+      "icon": "build/icon.ico",
+      "legalTrademarks": "Nakhla AI"
     },
     "nsis": {
       "oneClick": false,
@@ -51,13 +51,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Blazma AI",
+      "shortcutName": "Nakhla AI",
       "runAfterFinish": true,
       "unicode": true,
       "language": "1025",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Blazma-AI-Setup-${version}.${ext}",
-      "license": "LICENSE"
+      "artifactName": "Nakhla-AI-Setup-${version}.${ext}",
+      "license": "LICENSE",
+      "uninstallDisplayName": "Nakhla AI ${version}"
     },
     "directories": {
       "buildResources": "build",

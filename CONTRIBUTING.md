@@ -1,8 +1,8 @@
-# المساهمة في Blazma AI
+# المساهمة في Nakhla AI
 
 شكراً لاهتمامك! هذا الدليل يشرح كيف تشغّل المشروع وما القواعد التي نتبعها.
 
-## التشغيل من الكود
+## التشغيل من الكود (ويندوز)
 
 ```
 git clone https://github.com/mr-kateba/blazma-ai.git
@@ -11,17 +11,20 @@ npm install
 npm start
 ```
 
-- **ويندوز:** البرنامج ينزّل محرك llama.cpp بنفسه عند أول تشغيل.
-- **التطوير على لينكس أو ماك:** ابنِ `llama-server` من [llama.cpp](https://github.com/ggml-org/llama.cpp)، ثم شغّل البرنامج بمتغير البيئة `BLAZMA_LLAMA_SERVER=/path/to/llama-server`.
-- **ملف التنصيب:** `npm run dist` يبني `dist/Blazma-AI-Setup-<version>.exe`، والأفضل على ويندوز. على لينكس تحتاج Wine للخطوة الأخيرة. يوجد أيضاً سير عمل GitHub Actions في `.github/workflows/windows-installer.yml`.
-- **تشخيص جهاز ويندوز:** `npm run diag` يكتب `diag-report.txt`، ويفيد عند الإبلاغ عن مشكلة.
+- البرنامج ينزّل محرك llama.cpp بنفسه عند أول تشغيل.
+- لتجربة بدون لمس بيانات البرنامج المثبّت: `BLAZMA_USER_DATA=<مجلد>` يجعل البيانات في مجلد منفصل.
+- **ملف التنصيب:** `npm run dist` يبني `dist/Nakhla-AI-Setup-<version>.exe`. الإصدارات تُبنى وتُوقَّع في `.github/workflows/windows-installer.yml`.
+- **صور الشاشة:** `node scripts/shots.js <مجلد بيانات> <مجلد الصور> [خطوة ...]` يشغّل البرنامج خارج الشاشة (`BLAZMA_OFFSCREEN`) ويحفظ صورة لكل صفحة.
+- **الاختبارات:** `node tests/setup.js` مرة واحدة، ثم `node tests/run.js [اسم ...]`.
+- **تشخيص الجهاز:** `npm run diag` يكتب `diag-report.txt`، ويفيد عند الإبلاغ عن مشكلة.
 
 ## قواعد المشروع
 
 - **HTML وCSS وJavaScript بدون أطر عمل.**
   - أي مكتبة جديدة تُذكر قبل إضافتها: اسمها، ورخصتها، وسبب الحاجة لها.
-  - المكتبات الحالية: Monaco Editor (MIT)، وpdf.js (Apache-2.0)، وmammoth (BSD-2-Clause).
+  - المكتبات الحالية: electron-updater (MIT)، وpdf.js (Apache-2.0)، وmammoth (BSD-2-Clause)، وKaTeX وMermaid (MIT).
 - **اللغة:** كل نص يراه المستخدم يوضع في `src/renderer/i18n/ar.js` (العربية، الافتراضية) وبنفس المفتاح في `en.js` (الإنجليزية)، ويُقرأ في الكود من `ui` (`src/renderer/i18n/index.js`). اختبار `lang` يرفض أي مفتاح ناقص في أحدهما. الكود والتعليقات بالإنجليزية.
+- **الشكل:** ألوان نخلة (حبر وأصفر) من متغيرات `:root` في `src/renderer/styles.css` فقط، بدون تدرجات أو توهج أو ظلال (إلا القوائم المنبثقة).
 - **لا تخترع:** أسماء الملفات والخيارات والحقول تؤخذ من مصدرها (توثيق أو كود llama.cpp مثلاً).
 - **الحساسات:** لا قيم مخترعة أو مقدّرة. إذا لم تتوفر قراءة يظهر "غير متاح" مع السبب.
 - **الأمان:**
@@ -33,7 +36,7 @@ npm start
 
 ## بنية المشروع
 
-انظر [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). والخطة في [docs/PLAN.md](docs/PLAN.md).
+انظر [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## الإبلاغ عن مشكلة
 

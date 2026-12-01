@@ -304,7 +304,7 @@ function buildCharts() {
   charts = defs.map((d) => ({ key: d.key, chart: new LineChart(d.canvas, { windowSec, yMax: d.yMax, format: d.format, labels }) }));
 }
 
-const COLORS = { gpu: '#5b8cff', cpu: '#3fbf7f', temp: '#e6a23c', power: '#ef5a5a', vram: '#8a5bff', ram: '#3fbfbf' };
+const COLORS = { gpu: '#f5c518', cpu: '#a6a6a0', temp: '#ff9f1a', power: '#ff5a4e', vram: '#4cc38a', ram: '#d4d4cf' };
 
 function updateCharts() {
   if (!charts) return;

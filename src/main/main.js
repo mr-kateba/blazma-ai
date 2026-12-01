@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const settings = require('./settings');
 const { t: tr } = require('./i18n');
@@ -10,11 +11,19 @@ const { registerIpc } = require('./ipc');
 const { Setup } = require('./setup');
 const { Monitor } = require('./monitor');
 
-// Must run before `ready` so userData resolves to "%APPDATA%\Blazma AI".
-app.setName('Blazma AI');
+// Must run before `ready` so userData resolves to "%APPDATA%\Nakhla AI".
+app.setName('Nakhla AI');
 // Development and tests: a separate data folder, so the installed app's
 // chats and settings are never touched.
 if (process.env.BLAZMA_USER_DATA) app.setPath('userData', path.resolve(process.env.BLAZMA_USER_DATA));
+else {
+  // Installed before the rename (Blazma AI 1.0.x): keep using that folder as
+  // it is. It holds the models and the engine (engine/current.json stores
+  // absolute paths), so moving it would mean downloading gigabytes again.
+  const old = path.join(app.getPath('appData'), 'Blazma AI');
+  const now = path.join(app.getPath('appData'), 'Nakhla AI');
+  if (fs.existsSync(old) && !fs.existsSync(now)) app.setPath('userData', old);
+}
 const crashLog = require('./crashlog');
 // Windows only shows notifications for apps with an AppUserModelID.
 if (process.platform === 'win32') app.setAppUserModelId('com.blazma.ai');
@@ -35,9 +44,9 @@ const NOTIFY_TEXT = {
 function onAlerts(alerts) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('monitor:alerts', alerts);
   const visible = mainWindow && mainWindow.isVisible() && !mainWindow.isMinimized() && mainWindow.isFocused();
-  if (visible || !Notification.isSupported()) return;
+  if (visible || process.env.BLAZMA_OFFSCREEN || !Notification.isSupported()) return;
   const worst = alerts.find((a) => a.level === 'danger') || alerts[0];
-  if (worst && NOTIFY_TEXT[worst.code]) new Notification({ title: 'Blazma AI', body: NOTIFY_TEXT[worst.code](worst) }).show();
+  if (worst && NOTIFY_TEXT[worst.code]) new Notification({ title: 'Nakhla AI', body: NOTIFY_TEXT[worst.code](worst) }).show();
 }
 
 function sendState(state) {
@@ -50,9 +59,9 @@ function createWindow() {
     height: 820,
     minWidth: 960,
     minHeight: 620,
-    title: 'Blazma AI',
+    title: 'Nakhla AI',
     icon: path.join(__dirname, '..', 'renderer', 'icon.png'),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e1014' : '#f5f6f8',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0b0c' : '#f3f3f0',
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -66,7 +75,13 @@ function createWindow() {
     },
   });
 
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  // BLAZMA_OFFSCREEN (screenshots, tests): the window is never shown (pages
+  // are captured with capturePage), so a run does not get in the user's way.
+  if (process.env.BLAZMA_OFFSCREEN) {
+    mainWindow.setSkipTaskbar(true);
+    mainWindow.setPosition(-32000, -32000);
+    mainWindow.webContents.setBackgroundThrottling(false);
+  } else mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.webContents.on('render-process-gone', (_e, d) => crashLog.write('page stopped', `${d.reason} (exit ${d.exitCode})`));
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -113,6 +128,15 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    // Start with Windows was turned on in Blazma AI: the entry still points at
+    // the old "Blazma AI.exe", which the update removed. Point it here.
+    if (app.isPackaged && process.platform === 'win32') {
+      try {
+        const login = app.getLoginItemSettings();
+        const stale = (login.launchItems || []).some((i) => /Blazma AI\.exe/i.test(i.path || ''));
+        if (stale && !login.openAtLogin) app.setLoginItemSettings({ openAtLogin: true });
+      } catch {}
+    }
     hardenWebContents();
     handleAppProtocol();
     registerIpc({ setup, monitor, getWindow: () => mainWindow });

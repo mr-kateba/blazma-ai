@@ -11,7 +11,7 @@
 // - Unlike the chat, this is a real editor: its terminal and extensions run
 //   on this computer with the user's rights. The page says so before install.
 // - The AI: the Continue extension (Apache-2.0, Open VSX "Continue.continue")
-//   talks to the model in Blazma through the local OpenAI-compatible API.
+//   talks to the model in the app through the local OpenAI-compatible API.
 //   Its settings live in the app's folder (CONTINUE_GLOBAL_DIR), not in ~/.continue.
 
 const fs = require('node:fs');
@@ -37,7 +37,11 @@ const root = () => path.join(paths.userData(), 'vscode');
 const dataDir = () => path.join(root(), 'data');
 const extDir = () => path.join(root(), 'extensions');
 const continueDir = () => path.join(root(), 'continue');
-const projectsDir = () => path.join(app.getPath('documents'), 'Blazma Projects');
+// "Blazma Projects" from before the rename is kept when it is there.
+const projectsDir = () => {
+  const old = path.join(app.getPath('documents'), 'Blazma Projects');
+  return fs.existsSync(old) ? old : path.join(app.getPath('documents'), 'Nakhla Projects');
+};
 
 let server = null; // { child, port, token, base }
 let starting = null;
@@ -87,7 +91,7 @@ function status() {
 async function json(url) {
   let res;
   try {
-    res = await net.fetch(url, { headers: { 'User-Agent': 'Blazma-AI', Accept: 'application/vnd.github+json' } });
+    res = await net.fetch(url, { headers: { 'User-Agent': 'Nakhla-AI', Accept: 'application/vnd.github+json' } });
   } catch (err) {
     throw new AppError('network', err.message);
   }
@@ -96,7 +100,7 @@ async function json(url) {
 }
 
 async function text(url) {
-  const res = await net.fetch(url, { headers: { 'User-Agent': 'Blazma-AI' } }).catch(() => null);
+  const res = await net.fetch(url, { headers: { 'User-Agent': 'Nakhla-AI' } }).catch(() => null);
   return res && res.ok ? res.text() : '';
 }
 
@@ -330,7 +334,7 @@ function allowsNavigation(contents, url) {
 let wantVisible = false; // the page wants the view (false once it is left)
 
 // folder: open this folder; null = keep what is open (the user may have
-// opened another folder inside VS Code), or "Blazma Projects" the first time.
+// opened another folder inside VS Code), or the projects folder the first time.
 async function showView(win, bounds, folder) {
   wantVisible = true;
   const s = await ensureServer();
@@ -419,49 +423,49 @@ function saveSnippet(code, lang) {
 
 // Settings for this computer's VS Code (the "Machine" settings of a remote
 // server, which apply on top of the user's): colors that follow the app's
-// theme in its orange, no welcome page, and Continue's usage reports off
+// theme in its yellow, no welcome page, and Continue's usage reports off
 // (the app sends nothing out). A value the user has changed since we last
 // wrote it is kept; a file that is not plain JSON (comments) is left alone.
 const DARK = {
-  'editor.background': '#0e1014',
-  'editorGutter.background': '#0e1014',
-  'sideBar.background': '#14171e',
-  'sideBarSectionHeader.background': '#14171e',
-  'activityBar.background': '#14171e',
-  'activityBar.activeBorder': '#ff6d00',
-  'activityBarBadge.background': '#ff6d00',
-  'activityBarBadge.foreground': '#1a0d00',
-  'titleBar.activeBackground': '#0e1014',
-  'titleBar.inactiveBackground': '#0e1014',
-  'statusBar.background': '#14171e',
-  'statusBar.border': '#252a35',
-  'statusBarItem.remoteBackground': '#ff6d00',
-  'statusBarItem.remoteForeground': '#1a0d00',
-  'panel.background': '#0e1014',
-  'panel.border': '#252a35',
-  'terminal.background': '#0e1014',
-  'tab.activeBackground': '#0e1014',
-  'tab.inactiveBackground': '#14171e',
-  'tab.activeBorderTop': '#ff6d00',
-  'editorGroupHeader.tabsBackground': '#14171e',
-  'focusBorder': '#ff6d0099',
-  'button.background': '#ff6d00',
-  'button.foreground': '#1a0d00',
-  'button.hoverBackground': '#ff8a33',
-  'progressBar.background': '#ff6d00',
-  'textLink.foreground': '#ffb26b',
-  'list.activeSelectionBackground': '#ff6d0033',
-  'list.inactiveSelectionBackground': '#ff6d0022',
+  'editor.background': '#0b0b0c',
+  'editorGutter.background': '#0b0b0c',
+  'sideBar.background': '#141416',
+  'sideBarSectionHeader.background': '#141416',
+  'activityBar.background': '#141416',
+  'activityBar.activeBorder': '#f5c518',
+  'activityBarBadge.background': '#f5c518',
+  'activityBarBadge.foreground': '#0b0b0c',
+  'titleBar.activeBackground': '#0b0b0c',
+  'titleBar.inactiveBackground': '#0b0b0c',
+  'statusBar.background': '#141416',
+  'statusBar.border': '#2b2b2f',
+  'statusBarItem.remoteBackground': '#f5c518',
+  'statusBarItem.remoteForeground': '#0b0b0c',
+  'panel.background': '#0b0b0c',
+  'panel.border': '#2b2b2f',
+  'terminal.background': '#0b0b0c',
+  'tab.activeBackground': '#0b0b0c',
+  'tab.inactiveBackground': '#141416',
+  'tab.activeBorderTop': '#f5c518',
+  'editorGroupHeader.tabsBackground': '#141416',
+  'focusBorder': '#f5c51899',
+  'button.background': '#f5c518',
+  'button.foreground': '#0b0b0c',
+  'button.hoverBackground': '#ffd43b',
+  'progressBar.background': '#f5c518',
+  'textLink.foreground': '#f5c518',
+  'list.activeSelectionBackground': '#f5c51833',
+  'list.inactiveSelectionBackground': '#f5c51822',
 };
 const LIGHT = {
-  'activityBar.activeBorder': '#ff6d00',
-  'activityBarBadge.background': '#ff6d00',
-  'tab.activeBorderTop': '#ff6d00',
-  'focusBorder': '#ff6d0099',
-  'button.background': '#e65c00',
-  'button.foreground': '#ffffff',
-  'progressBar.background': '#ff6d00',
-  'statusBarItem.remoteBackground': '#ff6d00',
+  'activityBar.activeBorder': '#f5c518',
+  'activityBarBadge.background': '#f5c518',
+  'tab.activeBorderTop': '#f5c518',
+  'focusBorder': '#f5c51899',
+  'button.background': '#f5c518',
+  'button.foreground': '#0b0b0c',
+  'progressBar.background': '#f5c518',
+  'statusBarItem.remoteBackground': '#f5c518',
 };
 
 function wantedSettings(dark) {
@@ -525,7 +529,7 @@ nativeTheme.on('updated', () => {
 // ---------- the AI in VS Code (Continue) ----------
 
 // Continue's config (packages/config-yaml schema v1): the running model
-// through Blazma's OpenAI-compatible API. Written once; later only the port
+// through the app's OpenAI-compatible API. Written once; later only the port
 // and key are updated in place (when they change), so the user's own
 // additions to the file are kept.
 function syncContinueConfig({ port, apiKey, modelName }) {
@@ -557,11 +561,11 @@ function writeContinueConfig({ port, apiKey, modelName }) {
   fs.mkdirSync(continueDir(), { recursive: true });
   const q = (s) => JSON.stringify(String(s)); // YAML accepts JSON strings
   const yaml = [
-    'name: Blazma AI',
+    'name: Nakhla AI',
     'version: 1.0.0',
     'schema: v1',
     'models:',
-    `  - name: ${q(`Blazma AI (${modelName || 'local'})`)}`,
+    `  - name: ${q(`Nakhla AI (${modelName || 'local'})`)}`,
     '    provider: openai',
     '    model: local',
     `    apiBase: ${q(`http://127.0.0.1:${port}/v1`)}`,
@@ -579,13 +583,15 @@ function writeContinueConfig({ port, apiKey, modelName }) {
 // Continue's code completion model (coder.js), kept between two marker
 // comments so it can be replaced or removed without touching the rest of the
 // file. server: { port, key } to add it, null to remove it.
-const AC_START = '  # blazma-autocomplete (managed by Blazma AI)';
+// The marker id stays "blazma-autocomplete" so blocks written by 1.0 are found.
+const AC_MARK = '  # blazma-autocomplete';
+const AC_START = `${AC_MARK} (managed by Nakhla AI)`;
 const AC_END = '  # end blazma-autocomplete';
 function syncAutocomplete(server, modelName) {
   const file = path.join(continueDir(), 'config.yaml');
   if (!fs.existsSync(file)) return false;
   let text = fs.readFileSync(file, 'utf8');
-  const a = text.indexOf(AC_START);
+  const a = text.indexOf(AC_MARK);
   const b = text.indexOf(AC_END);
   if (a >= 0 && b > a) text = text.slice(0, a) + text.slice(b + AC_END.length).replace(/^\r?\n/, '');
   if (server) {

@@ -146,13 +146,13 @@ function exportAll() {
   const chats = list()
     .map((m) => get(m.id))
     .filter(Boolean);
-  return { app: 'Blazma AI', kind: 'chats-backup', version: 1, exportedAt: Date.now(), chats };
+  return { app: 'Nakhla AI', kind: 'chats-backup', version: 1, exportedAt: Date.now(), chats };
 }
 
 // Chats from a backup file. Each one is cleaned like a saved chat; a chat
 // that is already here is replaced only by a newer copy.
 function importAll(data) {
-  if (!data || data.kind !== 'chats-backup' || !Array.isArray(data.chats)) throw new Error('not a Blazma chats backup');
+  if (!data || data.kind !== 'chats-backup' || !Array.isArray(data.chats)) throw new Error('not a chats backup');
   const res = { added: 0, updated: 0, skipped: 0 };
   for (const c of data.chats.slice(0, 20000)) {
     if (!c || !ID_RE.test(String(c.id)) || !Array.isArray(c.messages)) {

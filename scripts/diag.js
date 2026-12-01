@@ -90,8 +90,10 @@ log(`GPU process memory counters available: ${ps("@(Get-CimInstance Win32_PerfFo
 log(`llama-server GPU dedicated MB (Windows counters): ${ps("$p = Get-Process llama-server -ErrorAction SilentlyContinue | Select-Object -First 1; if ($p) { $n = 'pid_' + $p.Id + '_*'; [math]::Round(((Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory | Where-Object { $_.Name -like $n } | Measure-Object DedicatedUsage -Sum).Sum) / 1MB) } else { 'not running' }")}`);
 log(`Battery: ${ps("$b = Get-CimInstance Win32_Battery; if ($b) { \"$($b.EstimatedChargeRemaining)% status=$($b.BatteryStatus)\" } else { 'none' }")}`);
 
-section('Blazma AI engine');
-const userData = path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Blazma AI');
+section('Nakhla AI engine');
+const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+// Installs from before the rename keep "Blazma AI" (see src/main/main.js).
+const userData = ['Nakhla AI', 'Blazma AI'].map((n) => path.join(appData, n)).find((d) => fs.existsSync(d)) || path.join(appData, 'Nakhla AI');
 const current = path.join(userData, 'engine', 'current.json');
 if (fs.existsSync(current)) {
   const info = JSON.parse(fs.readFileSync(current, 'utf8'));

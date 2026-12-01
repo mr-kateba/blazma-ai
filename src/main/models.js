@@ -99,7 +99,7 @@ async function resolveRemote(hf, { vision = false } = {}) {
   let res;
   try {
     res = await net.fetch(`${HF_ENDPOINT}/api/models/${repo}/tree/main?recursive=true`, {
-      headers: { 'User-Agent': 'Blazma-AI' },
+      headers: { 'User-Agent': 'Nakhla-AI' },
     });
   } catch (err) {
     throw new AppError('network', err.message);
