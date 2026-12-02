@@ -50,7 +50,7 @@ async function exportReport(win, data) {
   const stamp = new Date().toISOString().slice(0, 10);
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
     title: tr('deviceReport'),
-    defaultPath: `blazma-device-report-${stamp}.json`,
+    defaultPath: `nakhla-device-report-${stamp}.json`,
     filters: [{ name: 'JSON', extensions: ['json'] }],
   });
   if (canceled || !filePath) return { saved: false };

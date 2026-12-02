@@ -224,7 +224,7 @@ function registerIpc({ setup, monitor, getWindow }) {
   handle('images:save', async (dataUrl) => {
     const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
     if (!m) return { ok: false };
-    const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: tr('saveImage'), defaultPath: 'blazma-image.png', filters: [{ name: 'PNG', extensions: ['png'] }] });
+    const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: tr('saveImage'), defaultPath: 'nakhla-image.png', filters: [{ name: 'PNG', extensions: ['png'] }] });
     if (canceled || !filePath) return { ok: true, result: null };
     fs.writeFileSync(filePath, Buffer.from(m[1], 'base64'));
     return { ok: true, result: filePath };
@@ -540,7 +540,7 @@ function registerIpc({ setup, monitor, getWindow }) {
   handle('chats:backup', () =>
     wrap(async () => {
       const stamp = new Date().toISOString().slice(0, 10);
-      const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: tr('backup'), defaultPath: `blazma-chats-${stamp}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
+      const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: tr('backup'), defaultPath: `nakhla-chats-${stamp}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
       if (canceled || !filePath) return null;
       // 1.0: the memory, instructions, personas and choices go with the chats.
       const s = settings.get();
