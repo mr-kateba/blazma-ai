@@ -1,7 +1,7 @@
 {
   "name": "blazma-ai",
   "productName": "Nakhla AI",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Nakhla AI: تطبيق ويندوز عربي لمحادثة ذكاء اصطناعي محلي ومراقبة الجهاز",
   "main": "src/main/main.js",
   "author": "mr-kateba",
