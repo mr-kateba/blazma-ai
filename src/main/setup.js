@@ -442,9 +442,18 @@ class Setup extends EventEmitter {
   }
 
   // The program downloaded (once) and the server running on its own port.
-  async ensureMagnitude({ onProgress } = {}) {
+  async ensureMagnitude(opts = {}) {
+    // One start at a time: the page polls while it starts.
+    if (!this.magStarting) this.magStarting = this.ensureMagnitudeOnce(opts).finally(() => (this.magStarting = null));
+    return this.magStarting;
+  }
+
+  async ensureMagnitudeOnce({ onProgress } = {}) {
     await magnitude.install({ onProgress });
-    if (this.mag.child && this.mag.state === 'ready') return this.mag.port;
+    if (this.mag.child) {
+      await this.mag.whenReady();
+      return this.mag.port;
+    }
     const wanted = settings.get().magnitudePort;
     let port = wanted && (await isPortFree(wanted)) ? wanted : await pickPort(0);
     if (port === this.port) port = await pickPort(0);

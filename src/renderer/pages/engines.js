@@ -133,7 +133,7 @@ function modelMeta(m) {
   if (m.inRamBytes > 0) parts.push(M.split(gb(m.onGpuBytes), gb(m.inRamBytes)));
   else if (m.onGpuBytes > 0) parts.push(M.onGpu);
   if (m.license) parts.push(m.license);
-  return parts.join(' · ');
+  return parts;
 }
 
 function modelRow(m, { big = false } = {}) {
@@ -151,17 +151,19 @@ function modelRow(m, { big = false } = {}) {
   let bar = '';
   if (downloading && m.progress && m.progress.total) {
     const pct = Math.floor((m.progress.done / m.progress.total) * 100);
+    const fill = el('div', { class: 'progress-fill' });
+    fill.style.width = `${pct}%`; // CSSOM: style attributes are blocked by the page's CSP
     bar = el(
       'div',
       { class: 'mag-progress' },
-      el('div', { class: 'progress' }, el('div', { class: 'progress-fill', style: `width:${pct}%` })),
+      el('div', { class: 'progress' }, fill),
       el('span', { class: 'muted small', dir: 'auto' }, M.downloadingModel(pct, `${gb(m.progress.done)} GB`, `${gb(m.progress.total)} GB`)),
     );
   }
   return el(
     'div',
     { class: `mag-model${mag.active === m.id ? ' active' : ''}${big ? ' big' : ''}` },
-    el('div', { class: 'mag-model-text' }, el('b', { dir: 'ltr' }, m.name || m.id), el('span', { class: 'muted small' }, el('bdi', { dir: 'ltr' }, modelMeta(m)))),
+    el('div', { class: 'mag-model-text' }, el('b', { dir: 'ltr' }, m.name || m.id), el('span', { class: 'muted small' }, ...modelMeta(m).flatMap((p, i) => [i ? ' · ' : '', el('bdi', null, p)]))),
     actions,
     bar,
   );
@@ -208,13 +210,15 @@ function magStatusLine() {
   }
   if (!mag.enabled) return M.off;
   if (mag.state === 'ready') return M.ready(mag.version || '');
-  if (mag.state === 'starting') return M.starting;
+  if (mag.state === 'starting' || mag.state === 'stopped') return M.starting;
   return M.failed;
 }
 
 function renderMag() {
   const box = document.getElementById('mag-root');
   if (!box || !mag) return;
+  // Not while the user is typing in it (the port).
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;
   const sw = el('input', { type: 'checkbox', role: 'switch', checked: mag.enabled, disabled: magBusy, 'aria-label': M.switch });
   sw.addEventListener('change', () => magToggle(sw.checked));
   const head = el(
@@ -229,6 +233,9 @@ function renderMag() {
   if (magError) parts.push(el('div', { class: 'notice notice-error' }, magError));
   if (mag.enabled && mag.state === 'ready') {
     const rec = mag.models.find((m) => m.id === mag.recommendedId);
+    // Models already downloaded (the one in use first), then the suggested one.
+    const mine = mag.models.filter((m) => m.downloaded && m.id !== mag.recommendedId).sort((a, b) => (b.id === mag.active) - (a.id === mag.active));
+    for (const m of mine) parts.push(modelRow(m));
     parts.push(el('div', { class: 'mag-sub' }, M.recommendedTitle));
     if (rec) parts.push(modelRow(rec, { big: true }));
     else parts.push(el('p', { class: 'muted small' }, mag.initializing || !mag.models.length ? M.checking : M.noRecommended));
@@ -241,7 +248,7 @@ function renderMag() {
       { class: 'set-advanced mag-adv', open: advancedOpen },
       el('summary', null, M.advanced),
       el('div', { class: 'mag-sub' }, M.allModels),
-      ...mag.models.filter((m) => m.id !== mag.recommendedId).map((m) => modelRow(m)),
+      ...mag.models.filter((m) => m.id !== mag.recommendedId && !m.downloaded).map((m) => modelRow(m)),
       el(
         'div',
         { class: 'mag-line' },
@@ -276,6 +283,10 @@ function renderMag() {
     adv.addEventListener('toggle', () => {
       advancedOpen = adv.open;
     });
+    // Remembered at once: a refresh may redraw the panel before "toggle" fires.
+    adv.firstChild.addEventListener('click', () => {
+      advancedOpen = !adv.open;
+    });
     parts.push(adv);
   }
   box.replaceChildren(...parts);
@@ -287,7 +298,7 @@ async function magRefresh() {
   renderMag();
   // Poll while something changes: a model downloading, or the list being prepared.
   clearTimeout(magTimer);
-  const moving = mag && (mag.initializing || mag.state === 'starting' || mag.models.some((m) => m.progress && !m.downloaded));
+  const moving = mag && (mag.initializing || mag.state === 'starting' || (mag.enabled && mag.state === 'stopped') || mag.models.some((m) => m.progress && !m.downloaded));
   if (visible && moving) magTimer = setTimeout(magRefresh, 1500);
 }
 

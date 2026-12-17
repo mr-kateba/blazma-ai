@@ -184,6 +184,9 @@ function registerIpc({ setup, monitor, getWindow }) {
   };
   const magStatus = async () => {
     const s = settings.get();
+    // Turned on but not running (the app was restarted): start it in the
+    // background; the page shows "starting" and polls.
+    if (s.magnitudeEnabled && magnitude.installedVersion() && !setup.mag.child) setup.ensureMagnitude().catch(() => {});
     const list = s.magnitudeEnabled ? await setup.magnitudeList().catch(() => ({ running: false, models: setup.magnitudeModels })) : { running: false, models: setup.magnitudeModels };
     const free = await magnitude.freeBytes(magnitude.root()).catch(() => 0);
     const rec = magnitude.pickRecommended(list.models || [], free);

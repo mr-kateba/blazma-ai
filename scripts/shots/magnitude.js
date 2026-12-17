@@ -42,6 +42,14 @@ function magProcs() {
 
 const freeRamGb = () => os.freemem() / 1024 ** 3;
 
+// Inference only with enough free memory: wait for it (up to RAM_WAIT_MIN minutes).
+async function waitRam(minGb, log, minutes = Number(process.env.RAM_WAIT_MIN || 20)) {
+  const until = Date.now() + minutes * 60000;
+  while (freeRamGb() <= minGb && Date.now() < until) await sleep(10000);
+  log('free RAM GB', freeRamGb().toFixed(1));
+  return freeRamGb() > minGb;
+}
+
 // One streamed request through the app's port; tokens/s from the timings
 // the proxy adds (Magnitude) or llama-server sends.
 async function streamSpeed(win, prompt) {
@@ -112,7 +120,7 @@ module.exports = async ({ win, shot, log }) => {
   // The usual engine first: speed of the current built-in model.
   const s0 = await win.evaluate(() => window.blazma.getSetupState());
   log('builtin model', s0.modelId, s0.phase, JSON.stringify(s0.engine));
-  if (s0.phase === 'ready' && freeRamGb() > minRam) {
+  if (s0.phase === 'ready' && (await waitRam(minRam, log, 1))) {
     await streamSpeed(win, 'Hi');
     result.builtin = await streamSpeed(win, 'اكتب فقرة قصيرة عن النخيل في ليبيا.');
     log('builtin speed', JSON.stringify(result.builtin));
@@ -150,6 +158,25 @@ module.exports = async ({ win, shot, log }) => {
   result.model = target.id;
   if (!target.downloaded) {
     if (st.freeDisk < target.sizeBytes + 5 * 1024 ** 3) return log('not enough disk');
+    // Downloads of other models left from an earlier run: cancelled.
+    for (const m of st.models.filter((x) => x.id !== target.id && x.progress && !x.downloaded)) {
+      log('cancel leftover', m.id, JSON.stringify(await win.evaluate((id) => window.blazma.magnitudeCancel(id), m.id)).slice(0, 160));
+    }
+    // Cancel test: start, cancel after a few percent, check it stopped, then start again.
+    log('pull (for cancel)', JSON.stringify(await win.evaluate((id) => window.blazma.magnitudePull(id), target.id)).slice(0, 160));
+    for (let i = 0; i < 60; i++) {
+      await sleep(2000);
+      const r = await win.evaluate(() => window.blazma.magnitudeStatus());
+      const m = r.ok && r.result.models.find((x) => x.id === target.id);
+      if (m && m.progress && m.progress.done > m.progress.total * 0.03) break;
+    }
+    log('cancel', JSON.stringify(await win.evaluate((id) => window.blazma.magnitudeCancel(id), target.id)).slice(0, 200));
+    await sleep(4000);
+    const rc = await win.evaluate(() => window.blazma.magnitudeStatus());
+    const mc = rc.ok && rc.result.models.find((x) => x.id === target.id);
+    log('after cancel', mc ? `${mc.state} ${JSON.stringify(mc.progress)} downloaded=${mc.downloaded}` : 'not listed');
+    await page(win, 'engines');
+    await shot('mag-03b-cancelled-ar');
     const pull = await win.evaluate((id) => window.blazma.magnitudePull(id), target.id);
     log('pull', JSON.stringify(pull).slice(0, 200));
     let shotTaken = false;
@@ -158,7 +185,7 @@ module.exports = async ({ win, shot, log }) => {
       const r = await win.evaluate(() => window.blazma.magnitudeStatus());
       const m = r.ok && r.result.models.find((x) => x.id === target.id);
       if (m && m.progress && !shotTaken && m.progress.done > m.progress.total * 0.2) {
-        await win.evaluate(() => document.querySelector('.mag-adv') && (document.querySelector('.mag-adv').open = true));
+        await win.evaluate(() => { const d = document.querySelector('.mag-adv'); if (d && !d.open) d.querySelector('summary').click(); });
         await sleep(1700);
         await shot('mag-04-downloading-ar');
         shotTaken = true;
@@ -172,7 +199,7 @@ module.exports = async ({ win, shot, log }) => {
   log('downloaded', got && got.downloaded);
   if (!got || !got.downloaded) return;
 
-  if (freeRamGb() <= minRam) {
+  if (!(await waitRam(minRam, log))) {
     log(`NO INFERENCE: free RAM ${freeRamGb().toFixed(1)} GB <= ${minRam} GB`);
     await shot('mag-05-downloaded-ar');
     return;
@@ -201,7 +228,7 @@ module.exports = async ({ win, shot, log }) => {
   log('chat reply', JSON.stringify(reply));
   await shot('mag-07-chat-answer-ar');
   await page(win, 'engines');
-  await win.evaluate(() => document.querySelector('.mag-adv') && (document.querySelector('.mag-adv').open = true));
+  await win.evaluate(() => { const d = document.querySelector('.mag-adv'); if (d && !d.open) d.querySelector('summary').click(); });
   await sleep(600);
   await win.evaluate(() => [...document.querySelectorAll('.mag-line button')].find((b) => /تحديث|Refresh/.test(b.textContent))?.click());
   await sleep(1200);
@@ -210,7 +237,7 @@ module.exports = async ({ win, shot, log }) => {
   // English.
   await setLang(win, 'en');
   await page(win, 'engines');
-  await win.evaluate(() => document.querySelector('.mag-adv') && (document.querySelector('.mag-adv').open = true));
+  await win.evaluate(() => { const d = document.querySelector('.mag-adv'); if (d && !d.open) d.querySelector('summary').click(); });
   await sleep(800);
   await shot('mag-09-engines-en');
   await page(win, 'chat');
@@ -226,6 +253,11 @@ module.exports = async ({ win, shot, log }) => {
   await win.evaluate(() => window.blazma.startSetup('ext:magnitude:hf:nobody/missing/none.gguf'));
   const s2 = await waitState(win, (s) => s.notice && s.notice.code === 'magnitude-fallback' && s.phase === 'ready', 300000);
   log('fallback', s2.phase, s2.modelId, JSON.stringify(s2.notice).slice(0, 200));
+  if (!result.builtin && s2.phase === 'ready' && freeRamGb() > minRam) {
+    await streamSpeed(win, 'Hi');
+    result.builtin = await streamSpeed(win, 'اكتب فقرة قصيرة عن النخيل في ليبيا.');
+    log('builtin speed (after fallback)', JSON.stringify(result.builtin), 'GPU used,free', gpu());
+  }
   await page(win, 'chat');
   await sleep(800);
   await shot('mag-11-fallback-ar');
