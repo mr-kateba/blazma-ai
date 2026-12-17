@@ -94,9 +94,12 @@ function render() {
   if (!data) return;
   const gpus = data.gpus.map((g) => g.name).join('، ');
   const builds = data.builds.filter((b) => b.available || b.installed);
+  const keep = document.getElementById('mag-root');
   document.getElementById('engines-root').replaceChildren(
     el('div', { class: 'eng-device' }, gpus ? T.yourDevice(gpus) : T.noGpu),
     message ? el('div', { class: `notice ${message.kind === 'error' ? 'notice-error' : ''}` }, message.text) : '',
+    el('h2', { class: 'eng-section' }, M.title),
+    keep || el('div', { class: 'mag-box', id: 'mag-root' }),
     el('h2', { class: 'eng-section' }, T.builtinTitle),
     el('p', { class: 'muted small' }, T.builtinDesc),
     el('div', { class: 'eng-grid' }, ...builds.map((b) => card(b.id, b))),
@@ -104,7 +107,194 @@ function render() {
     el('p', { class: 'muted small' }, T.externalDesc),
     el('div', { class: 'eng-grid' }, card('ollama', data.external.ollama), card('lmstudio', data.external.lmstudio)),
   );
+  renderMag();
 }
+
+// ---- Magnitude (main/magnitude.js) -----------------------------------------
+// Simple: one switch and the model suggested for this computer. Advanced
+// (collapsed): every model with download / cancel / use / remove, the port and
+// the engine log.
+
+const M = T.magnitude;
+let mag = null; // magnitude:status result
+let magBusy = false;
+let magProgress = null; // install progress { stage, done, total }
+let magError = null;
+let magTimer = null;
+let magLog = '';
+let advancedOpen = false;
+const gb = (b) => (b / 1024 ** 3).toFixed(b >= 10 * 1024 ** 3 ? 0 : 1);
+
+function modelMeta(m) {
+  const parts = [];
+  if (m.maker) parts.push(m.maker);
+  if (m.sizeBytes) parts.push(M.size(gb(m.sizeBytes)));
+  if (m.speed) parts.push(M.speed(m.speed));
+  if (m.inRamBytes > 0) parts.push(M.split(gb(m.onGpuBytes), gb(m.inRamBytes)));
+  else if (m.onGpuBytes > 0) parts.push(M.onGpu);
+  if (m.license) parts.push(m.license);
+  return parts.join(' · ');
+}
+
+function modelRow(m, { big = false } = {}) {
+  const actions = el('div', { class: 'row' });
+  const downloading = m.state === 'Installing' || m.state === 'Downloading' || (m.progress && !m.downloaded);
+  if (mag.active === m.id) actions.append(el('span', { class: 'tag tag-ok' }, M.active));
+  else if (m.downloaded) {
+    actions.append(el('button', { type: 'button', class: `btn${big ? ' primary' : ''}`, disabled: magBusy || !mag.enabled, onclick: () => magUse(m.id) }, M.use));
+    if (!big) actions.append(el('button', { type: 'button', class: 'btn ghost', disabled: magBusy, onclick: () => magRemove(m) }, M.remove));
+  } else if (downloading) {
+    actions.append(el('button', { type: 'button', class: 'btn ghost', onclick: () => magCall(() => window.blazma.magnitudeCancel(m.id)) }, M.cancel));
+  } else {
+    actions.append(el('button', { type: 'button', class: `btn${big ? ' primary' : ''}`, disabled: magBusy || !mag.enabled, onclick: () => magCall(() => window.blazma.magnitudePull(m.id)) }, M.download));
+  }
+  let bar = '';
+  if (downloading && m.progress && m.progress.total) {
+    const pct = Math.floor((m.progress.done / m.progress.total) * 100);
+    bar = el(
+      'div',
+      { class: 'mag-progress' },
+      el('div', { class: 'progress' }, el('div', { class: 'progress-fill', style: `width:${pct}%` })),
+      el('span', { class: 'muted small', dir: 'auto' }, M.downloadingModel(pct, `${gb(m.progress.done)} GB`, `${gb(m.progress.total)} GB`)),
+    );
+  }
+  return el(
+    'div',
+    { class: `mag-model${mag.active === m.id ? ' active' : ''}${big ? ' big' : ''}` },
+    el('div', { class: 'mag-model-text' }, el('b', { dir: 'ltr' }, m.name || m.id), el('span', { class: 'muted small' }, el('bdi', { dir: 'ltr' }, modelMeta(m)))),
+    actions,
+    bar,
+  );
+}
+
+async function magCall(fn) {
+  magError = null;
+  const res = await fn();
+  if (res && res.ok === false) magError = errorText(res);
+  await magRefresh();
+}
+
+async function magUse(id) {
+  magBusy = true;
+  renderMag();
+  await window.blazma.magnitudeUse(id);
+  magBusy = false;
+  setTimeout(magRefresh, 800);
+}
+
+async function magRemove(m) {
+  if (!(await confirmDialog({ text: M.confirmRemove(m.name || m.id), ok: M.remove, danger: true }))) return;
+  magCall(() => window.blazma.magnitudeRemove(m.id));
+}
+
+async function magToggle(on) {
+  magBusy = true;
+  magError = null;
+  magProgress = null;
+  if (mag) mag.enabled = on;
+  renderMag();
+  const res = await window.blazma.magnitudeEnable(on);
+  magBusy = false;
+  magProgress = null;
+  if (!res.ok) magError = errorText(res);
+  await magRefresh();
+}
+
+function magStatusLine() {
+  if (magBusy && mag.enabled) {
+    if (magProgress && magProgress.stage === 'download' && magProgress.total) return M.installing(Math.floor((magProgress.done / magProgress.total) * 100));
+    if (magProgress && magProgress.stage === 'verify') return M.verifying;
+    return M.starting;
+  }
+  if (!mag.enabled) return M.off;
+  if (mag.state === 'ready') return M.ready(mag.version || '');
+  if (mag.state === 'starting') return M.starting;
+  return M.failed;
+}
+
+function renderMag() {
+  const box = document.getElementById('mag-root');
+  if (!box || !mag) return;
+  const sw = el('input', { type: 'checkbox', role: 'switch', checked: mag.enabled, disabled: magBusy, 'aria-label': M.switch });
+  sw.addEventListener('change', () => magToggle(sw.checked));
+  const head = el(
+    'div',
+    { class: 'mag-head' },
+    el('div', { class: 'mag-head-text' }, el('h3', null, M.switch), el('p', { class: 'muted small' }, M.desc)),
+    el('label', { class: `switch${magBusy ? ' disabled' : ''}` }, sw, el('span', { class: 'switch-track' }, el('span', { class: 'switch-thumb' }))),
+  );
+  const status = el('div', { class: `mag-status${mag.enabled && mag.state === 'ready' ? ' ok' : ''}` }, magBusy ? el('span', { class: 'spinner small' }) : '', el('span', null, magStatusLine()));
+
+  const parts = [head, status];
+  if (magError) parts.push(el('div', { class: 'notice notice-error' }, magError));
+  if (mag.enabled && mag.state === 'ready') {
+    const rec = mag.models.find((m) => m.id === mag.recommendedId);
+    parts.push(el('div', { class: 'mag-sub' }, M.recommendedTitle));
+    if (rec) parts.push(modelRow(rec, { big: true }));
+    else parts.push(el('p', { class: 'muted small' }, mag.initializing || !mag.models.length ? M.checking : M.noRecommended));
+    if (mag.freeRamMB < 4096) parts.push(el('p', { class: 'muted small' }, M.lowRam));
+
+    const portInput = el('input', { type: 'number', min: '0', max: '65535', value: String(mag.portSetting || 0), class: 'set-number mag-port', dir: 'ltr', 'aria-label': M.port });
+    const logBox = el('pre', { class: 'mag-log', dir: 'ltr' }, magLog || '');
+    const adv = el(
+      'details',
+      { class: 'set-advanced mag-adv', open: advancedOpen },
+      el('summary', null, M.advanced),
+      el('div', { class: 'mag-sub' }, M.allModels),
+      ...mag.models.filter((m) => m.id !== mag.recommendedId).map((m) => modelRow(m)),
+      el(
+        'div',
+        { class: 'mag-line' },
+        el('span', null, M.port),
+        portInput,
+        el('button', { type: 'button', class: 'btn', onclick: () => magCall(() => window.blazma.magnitudeSetPort(Number(portInput.value) || 0)) }, M.save),
+        el('span', { class: 'muted small' }, M.portHint),
+      ),
+      el('div', { class: 'mag-line muted small' }, el('span', null, `${M.folder}: `), el('bdi', { dir: 'ltr' }, mag.folder), el('span', null, ` · ${M.disk(gb(mag.freeDisk))}`), mag.port ? el('bdi', { dir: 'ltr' }, ` · 127.0.0.1:${mag.port}`) : ''),
+      el(
+        'div',
+        { class: 'mag-line' },
+        el('span', null, M.logs),
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn ghost small',
+            onclick: async () => {
+              const r = await window.blazma.magnitudeLogs();
+              magLog = r.result || '';
+              logBox.textContent = magLog;
+              logBox.scrollTop = logBox.scrollHeight;
+            },
+          },
+          M.refresh,
+        ),
+      ),
+      logBox,
+      el('p', { class: 'muted small' }, M.license),
+    );
+    adv.addEventListener('toggle', () => {
+      advancedOpen = adv.open;
+    });
+    parts.push(adv);
+  }
+  box.replaceChildren(...parts);
+}
+
+async function magRefresh() {
+  const res = await window.blazma.magnitudeStatus();
+  if (res.ok) mag = res.result;
+  renderMag();
+  // Poll while something changes: a model downloading, or the list being prepared.
+  clearTimeout(magTimer);
+  const moving = mag && (mag.initializing || mag.state === 'starting' || mag.models.some((m) => m.progress && !m.downloaded));
+  if (visible && moving) magTimer = setTimeout(magRefresh, 1500);
+}
+
+window.blazma.onMagnitudeProgress((p) => {
+  magProgress = p;
+  if (visible) renderMag();
+});
 
 async function refresh() {
   const res = await window.blazma.enginesList();
@@ -122,5 +312,8 @@ window.blazma.onSetupState((s) => {
 
 export function setEnginesVisible(on) {
   visible = on;
-  if (on) refresh();
+  if (on) {
+    refresh();
+    magRefresh();
+  } else clearTimeout(magTimer);
 }

@@ -577,6 +577,8 @@ function aboutSection(appInfo) {
   repo.addEventListener('click', () => window.blazma.openRelease('https://github.com/mr-kateba/blazma-ai/releases/'));
   const family = el('button', { type: 'button', class: 'btn ghost small' }, S.about.familyBtn);
   family.addEventListener('click', () => window.blazma.openExternal('https://github.com/mr-kateba/blazma-launcher-releases/releases/latest'));
+  const notices = el('button', { type: 'button', class: 'btn ghost small' }, S.about.noticesBtn);
+  notices.addEventListener('click', () => window.blazma.openExternal('https://github.com/mr-kateba/blazma-ai/blob/main/THIRD-PARTY-NOTICES.md'));
   return section(
     'about',
     S.about.title,
@@ -585,6 +587,7 @@ function aboutSection(appInfo) {
     item(S.about.family, S.about.familyDesc, family),
     item(S.about.privacy, S.about.privacyDesc, null),
     item(S.about.credits, S.about.creditsDesc, null),
+    item(S.about.notices, S.about.noticesDesc, notices),
     crashItem(),
   );
 }

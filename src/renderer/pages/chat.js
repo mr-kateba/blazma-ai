@@ -362,8 +362,14 @@ function renderStatus(state) {
 
   const engineNote = $('engine-note');
   const fb = state.engine && state.engine.fallbackFrom && state.engine.fallbackFrom.length;
-  engineNote.hidden = !fb || state.phase !== 'ready';
+  const magNote = state.notice && state.notice.code === 'magnitude-fallback';
+  engineNote.hidden = (!fb && !magNote) || state.phase !== 'ready';
   if (fb) engineNote.textContent = ui.setup.fallbackNotice(state.engine.variant);
+  // Magnitude did not work: the usual engine took over (setup.magnitudeFallback).
+  if (magNote) {
+    engineNote.textContent = ui.setup.magnitudeFallback;
+    engineNote.title = state.notice.detail || '';
+  }
 
   $('btn-stop-server').hidden = !['ready', 'loading', 'model-download'].includes(state.phase);
 }

@@ -15,6 +15,7 @@ const models = require('./models');
 const { detectNvidia, detectGpus } = require('./hardware/gpu');
 const { ensureEngine, updateEngine, installedEngine } = require('./engine');
 const external = require('./external');
+const magnitude = require('./magnitude');
 const { LlamaServer, isPortFree, pickPort, cleanupOrphan } = require('./server');
 const { freeBytes } = require('./download');
 const { toAppError, AppError } = require('./errors');
@@ -29,6 +30,9 @@ class Setup extends EventEmitter {
     this.server = new LlamaServer();
     this.proxy = new external.ExternalProxy();
     this.externalModels = []; // [{ kind, name }] from Ollama / LM Studio while one is the engine
+    this.mag = new magnitude.MagnitudeServer(); // the Magnitude engine (magnitude.js), started only when used
+    this.magnitudeModels = []; // Magnitude's downloaded models, shaped by magnitude.listModels
+    this.mag.on('crashed', (log) => this.onMagnitudeCrash(log));
     this.nvidia = null;
     this.port = null;
     this.runId = 0;
@@ -69,6 +73,8 @@ class Setup extends EventEmitter {
 
   async init() {
     await cleanupOrphan();
+    await magnitude.cleanupOrphan().catch(() => false);
+    this.loadMagnitudeCache();
     this.nvidia = await detectNvidia();
     const gpus = await detectGpus().catch(() => []);
     const recommended = models.recommend(this.nvidia);
@@ -105,7 +111,8 @@ class Setup extends EventEmitter {
   }
 
   modelList() {
-    return [...this.builtinModels(), ...this.externalModels.map((m) => externalEntry(m.kind, m.name))];
+    const mag = settings.get().magnitudeEnabled ? this.magnitudeModels.filter((m) => m.downloaded).map(magnitudeEntry) : [];
+    return [...this.builtinModels(), ...this.externalModels.map((m) => externalEntry(m.kind, m.name)), ...mag];
   }
 
   builtinModels() {
@@ -175,11 +182,12 @@ class Setup extends EventEmitter {
     this.clearTimers();
     await this.server.stop();
     await this.proxy.stop();
+    await this.mag.stop(); // frees the card for llama.cpp
     if (run !== this.runId) return;
-    // Ollama / LM Studio was the engine and a built-in model is chosen: back to llama.cpp.
-    if (['ollama', 'lmstudio'].includes(settings.get().engineKind)) settings.update({ engineKind: 'auto' });
+    // Ollama / LM Studio / Magnitude was the engine and a built-in model is chosen: back to llama.cpp.
+    if (['ollama', 'lmstudio', 'magnitude'].includes(settings.get().engineKind)) settings.update({ engineKind: 'auto' });
 
-    this.update({ phase: 'engine', modelId, error: null, progress: null });
+    this.update({ phase: 'engine', modelId, error: null, progress: null, notice: null });
     try {
       const engine = await ensureEngine({
         nvidia: this.nvidia,
@@ -391,10 +399,12 @@ class Setup extends EventEmitter {
 
   async startExternal(modelId) {
     const [, kind, name] = /^ext:(\w+):(.+)$/.exec(modelId) || [];
+    if (kind === 'magnitude') return this.startMagnitude(modelId, name);
     const run = ++this.runId;
     this.clearTimers();
     await this.server.stop();
     await this.proxy.stop();
+    await this.mag.stop();
     if (run !== this.runId || !external.SERVERS[kind]) return;
     this.update({ phase: 'engine', modelId, error: null, progress: null, engine: { tag: '', variant: kind, kind, fallbackFrom: [] } });
     const p = await this.refreshExternal(kind);
@@ -415,10 +425,117 @@ class Setup extends EventEmitter {
     this.update({ phase: 'ready', vision: false, sleeping: false, progress: null, error: null, models: this.modelList() });
   }
 
+  // ---- Magnitude (magnitude.js) ------------------------------------------
+
+  loadMagnitudeCache() {
+    try {
+      const j = JSON.parse(fs.readFileSync(require('node:path').join(magnitude.root(), 'models-cache.json'), 'utf8'));
+      if (Array.isArray(j)) this.magnitudeModels = j;
+    } catch {}
+  }
+
+  saveMagnitudeCache() {
+    try {
+      fs.mkdirSync(magnitude.root(), { recursive: true });
+      fs.writeFileSync(require('node:path').join(magnitude.root(), 'models-cache.json'), JSON.stringify(this.magnitudeModels.filter((m) => m.downloaded)), 'utf8');
+    } catch {}
+  }
+
+  // The program downloaded (once) and the server running on its own port.
+  async ensureMagnitude({ onProgress } = {}) {
+    await magnitude.install({ onProgress });
+    if (this.mag.child && this.mag.state === 'ready') return this.mag.port;
+    const wanted = settings.get().magnitudePort;
+    let port = wanted && (await isPortFree(wanted)) ? wanted : await pickPort(0);
+    if (port === this.port) port = await pickPort(0);
+    await this.mag.start(port);
+    return port;
+  }
+
+  async magnitudeList() {
+    if (!this.mag.child || this.mag.state !== 'ready') return { running: false, models: this.magnitudeModels, initializing: false };
+    const r = await magnitude.listModels(this.mag.port);
+    this.magnitudeModels = r.models;
+    this.saveMagnitudeCache();
+    this.update({ models: this.modelList() });
+    return { running: true, ...r };
+  }
+
+  async startMagnitude(modelId, name) {
+    const run = ++this.runId;
+    this.clearTimers();
+    await this.server.stop();
+    await this.proxy.stop();
+    if (run !== this.runId) return;
+    this.update({ phase: 'engine', modelId, error: null, progress: null, notice: null, engine: { tag: magnitude.installedVersion() || '', variant: 'magnitude', kind: 'magnitude', fallbackFrom: [] } });
+    try {
+      const port = await this.ensureMagnitude({ onProgress: (p) => run === this.runId && this.update({ progress: p }) });
+      if (run !== this.runId) return;
+      this.update({ phase: 'loading', progress: null, engine: { tag: magnitude.installedVersion() || '', variant: 'magnitude', kind: 'magnitude', fallbackFrom: [] } });
+      const list = await this.magnitudeList();
+      if (run !== this.runId) return;
+      const m = list.models.find((x) => x.id === name);
+      if (!m || !m.downloaded) throw new AppError('external-model', name);
+      // Load it now so the first message does not wait for it.
+      await magnitude.cli(['models', 'load', name], { port, timeoutMs: 10 * 60 * 1000 }).catch(() => null);
+      if (run !== this.runId) return;
+      if (!(await isPortFree(this.port))) {
+        this.port = await pickPort(0);
+        this.emit('port-changed', this.port);
+      }
+      await this.proxy.start({ kind: 'magnitude', model: name, port: this.port, base: `http://127.0.0.1:${port}` });
+      if (run !== this.runId) return;
+      settings.update({ activeModelId: modelId, engineKind: 'magnitude', magnitudeModel: name });
+      this.update({ phase: 'ready', vision: Boolean(m.vision), sleeping: false, progress: null, error: null, models: this.modelList() });
+    } catch (err) {
+      if (run !== this.runId) return;
+      this.magnitudeFallback(toAppError(err, 'magnitude-start'));
+    }
+  }
+
+  // Magnitude did not start or stopped working: back to the usual engine
+  // with its last model, and say why (the chat shows the notice).
+  async magnitudeFallback(e) {
+    const detail = `${e.code}: ${e.detail || ''}\n${this.mag.logTail(15)}`.trim();
+    await this.mag.stop();
+    await this.proxy.stop();
+    if (settings.get().engineKind === 'magnitude') settings.update({ engineKind: 'auto' });
+    const back = settings.get().lastBuiltinModelId;
+    const model = back && models.findModel(back);
+    const onDisk = model && (model.local ? fs.existsSync(model.path) : models.isComplete(models.manifest()[model.hf]));
+    if (onDisk) {
+      await this.start(back);
+      this.update({ notice: { code: 'magnitude-fallback', detail } });
+    } else {
+      this.update({ phase: 'error', progress: null, error: { code: e.code === 'network' || e.code === 'disk-full' ? e.code : 'magnitude-start', detail } });
+    }
+  }
+
+  onMagnitudeCrash(log) {
+    if (settings.get().engineKind !== 'magnitude' || !String(this.state.modelId || '').startsWith('ext:magnitude:')) return;
+    this.runId++;
+    this.magnitudeFallback(new AppError('magnitude-start', log));
+  }
+
+  // The Magnitude switch was turned off: stop it, back to llama.cpp if it was in use.
+  async magnitudeOff() {
+    const inUse = String(this.state.modelId || '').startsWith('ext:magnitude:');
+    await this.mag.stop();
+    if (inUse) {
+      await this.proxy.stop();
+      settings.update({ engineKind: 'auto' });
+      const back = settings.get().lastBuiltinModelId;
+      if (back && models.findModel(back)) this.start(back);
+      else this.update({ phase: 'choose' });
+    }
+    this.update({ models: this.modelList() });
+  }
+
   async stopServer() {
     this.runId++;
     this.clearTimers();
     await this.proxy.stop();
+    await this.mag.stop();
     await this.server.stop();
     this.update({ phase: 'stopped', progress: null });
   }
@@ -479,10 +596,23 @@ class Setup extends EventEmitter {
     this.clearTimers();
     this.proxy.stop();
     this.server.stopSync();
+    this.mag.stopSync();
   }
 }
 
-const isExternalId = (id) => /^ext:(ollama|lmstudio):./.test(String(id || ''));
+const isExternalId = (id) => /^ext:(ollama|lmstudio|magnitude):./.test(String(id || ''));
+
+// A Magnitude model in the catalog's shape (listed in the chat's model menu).
+function magnitudeEntry(m) {
+  return {
+    ...externalEntry('magnitude', m.id),
+    name: m.name || m.id,
+    sizeBytes: m.sizeBytes || 0,
+    license: m.license || null,
+    vision: Boolean(m.vision),
+    note: m.maker ? `Magnitude · ${m.maker}` : 'Magnitude',
+  };
+}
 
 // A model of Ollama / LM Studio in the same shape as the catalog's.
 function externalEntry(kind, name) {

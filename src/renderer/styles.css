@@ -1321,3 +1321,24 @@ body.previewing .chat-title h1, body.previewing #btn-export-chat, body.previewin
 
 /* Update bar */
 .alert-update { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 22px; background: var(--accent-soft); border-color: rgba(245, 197, 24, .35); color: var(--text); }
+
+/* Magnitude engine panel (pages/engines.js) */
+.mag-box { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.mag-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.mag-head h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.mag-head p { margin: 0; max-width: 760px; }
+.mag-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.mag-status.ok { color: var(--ok-text); }
+.mag-sub { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.mag-model { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.mag-model.big { border-color: rgba(245, 197, 24, .45); }
+.mag-model.active { border-color: rgba(76, 195, 138, .55); }
+.mag-model-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mag-model-text b { font-weight: 600; }
+.mag-progress { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+.mag-adv { margin-top: 4px; }
+.mag-adv[open] { display: flex; flex-direction: column; gap: 8px; }
+.mag-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mag-port { width: 96px; }
+.mag-log { max-height: 220px; overflow: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--muted); font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; text-align: left; }
+.mag-log:empty { display: none; }

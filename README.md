@@ -64,7 +64,7 @@ npm run dist       # ملف التنصيب في dist\
 ## الرخصة
 
 - التطبيق: [MIT](LICENSE).
-- llama.cpp وwhisper.cpp وstable-diffusion.cpp وVSCodium وPiper وelectron-updater وKaTeX وMermaid: MIT. إضافة Continue وpdf.js وموديلات Qwen وGemma وZ-Image Turbo: Apache-2.0. mammoth: BSD-2-Clause. رخصة كل موديل مكتوبة في صفحة الموديلات.
+- llama.cpp وwhisper.cpp وstable-diffusion.cpp وVSCodium وPiper وelectron-updater وKaTeX وMermaid: MIT. إضافة Continue وpdf.js وموديلات Qwen وGemma وZ-Image Turbo: Apache-2.0. محرك Magnitude (يُنزَّل عند تشغيله): Apache-2.0، نص الرخصة في [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). mammoth: BSD-2-Clause. رخصة كل موديل مكتوبة في صفحة الموديلات.
 - الخطوط: IBM Plex Sans Arabic وReadex Pro، رخصة SIL Open Font License 1.1 (`src/renderer/fonts/`).
 
 </div>

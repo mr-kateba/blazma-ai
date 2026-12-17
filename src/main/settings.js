@@ -23,7 +23,10 @@ const DEFAULTS = Object.freeze({
   modelsDir: '',
   activeModelId: '',
   autoUpdateCheck: true, // look for a new version when the app starts
-  lastBuiltinModelId: '', // the last llama.cpp model, to go back to from Ollama / LM Studio
+  lastBuiltinModelId: '', // the last llama.cpp model, to go back to from Ollama / LM Studio / Magnitude
+  magnitudeEnabled: false, // the Magnitude engine (magnitude.js): downloaded and started only when on
+  magnitudePort: 0, // its local port; 0 = a free one picked at each start
+  magnitudeModel: '', // the last Magnitude model used
   temperature: null, // null = use the model's recommended value
   apiEnabled: false, // other programs on this computer may use the server (fixed key below)
   apiKey: '',
@@ -63,7 +66,10 @@ const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
 const VALIDATORS = {
   port: (v) => isInt(v, 1024, 65535),
-  engineKind: (v) => ['auto', 'cuda', 'vulkan', 'rocm', 'sycl', 'openvino', 'cpu', 'ollama', 'lmstudio'].includes(v),
+  engineKind: (v) => ['auto', 'cuda', 'vulkan', 'rocm', 'sycl', 'openvino', 'cpu', 'ollama', 'lmstudio', 'magnitude'].includes(v),
+  magnitudeEnabled: (v) => typeof v === 'boolean',
+  magnitudePort: (v) => v === 0 || isInt(v, 1024, 65535),
+  magnitudeModel: (v) => typeof v === 'string' && v.length <= 400,
   contextSize: (v) => isInt(v, 512, 262144),
   gpuLayers: (v) => isInt(v, -1, 999),
   kvCache: (v) => ['f16', 'q8_0', 'q4_0'].includes(v),

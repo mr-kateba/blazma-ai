@@ -12,6 +12,10 @@ const crypto = require('node:crypto');
 const SERVERS = {
   ollama: { name: 'Ollama', base: 'http://127.0.0.1:11434', download: 'https://ollama.com/download/windows' },
   lmstudio: { name: 'LM Studio', base: 'http://127.0.0.1:1234', download: 'https://lmstudio.ai/download' },
+  // Built in (magnitude.js): the app downloads and runs it on a free port of
+  // its own, so the address is set when it starts. Its OpenAI API lives under
+  // /inference/v1.
+  magnitude: { name: 'Magnitude', base: null, prefix: '/inference', builtin: true },
 };
 
 function request(url, { method = 'GET', body = null, timeoutMs = 4000 } = {}) {
@@ -47,6 +51,53 @@ async function probe(kind) {
   return { running: true, models };
 }
 
+// Adds llama.cpp-style "timings" (tokens and tokens per second) to an
+// OpenAI stream, so the chat shows the speed for Magnitude too. Tokens are
+// counted per streamed piece until the server's own count (usage) arrives.
+function withTimings(up, res) {
+  let buf = '';
+  let first = 0;
+  let n = 0;
+  const timings = () => {
+    const secs = first ? (Date.now() - first) / 1000 : 0;
+    return { predicted_n: n, predicted_per_second: secs > 0.05 ? n / secs : 0 };
+  };
+  up.setEncoding('utf8');
+  up.on('data', (text) => {
+    buf += text;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      const data = /^data: ?(.*)$/.exec(line.replace(/\r$/, ''));
+      if (!data || data[1] === '[DONE]') {
+        if (data) res.write(`data: ${JSON.stringify({ choices: [], timings: timings() })}\n\n`);
+        res.write(`${line}\n`);
+        continue;
+      }
+      try {
+        const chunk = JSON.parse(data[1]);
+        const d = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+        if (d && (d.content || d.reasoning_content || d.reasoning)) {
+          if (!first) first = Date.now();
+          else n += 1;
+          if (d.reasoning && !d.reasoning_content) d.reasoning_content = d.reasoning;
+          chunk.timings = timings();
+        }
+        if (chunk.usage && chunk.usage.completion_tokens) n = Math.max(1, chunk.usage.completion_tokens - 1);
+        res.write(`data: ${JSON.stringify(chunk)}\n`);
+      } catch {
+        res.write(`${line}\n`);
+      }
+    }
+  });
+  up.on('end', () => {
+    if (buf) res.write(buf);
+    res.end();
+  });
+  up.on('error', () => res.end());
+}
+
 class ExternalProxy {
   constructor() {
     this.server = null;
@@ -56,10 +107,10 @@ class ExternalProxy {
     this.model = null;
   }
 
-  async start({ kind, model, port }) {
+  async start({ kind, model, port, base = null }) {
     await this.stop();
-    const target = SERVERS[kind];
-    if (!target) throw new Error(`unknown engine ${kind}`);
+    const target = base ? { ...SERVERS[kind], base } : SERVERS[kind];
+    if (!target || !target.base) throw new Error(`unknown engine ${kind}`);
     this.kind = kind;
     this.model = model;
     this.port = port;
@@ -102,21 +153,29 @@ class ExternalProxy {
           const json = JSON.parse(body.toString('utf8'));
           json.model = this.model;
           // llama.cpp-only fields; the others reject or ignore them.
+          const thinking = json.chat_template_kwargs && json.chat_template_kwargs.enable_thinking;
           delete json.chat_template_kwargs;
           delete json.timings_per_token;
           delete json.reasoning_format;
           delete json.id_slot;
+          if (target.prefix) {
+            // Magnitude: thinking off is reasoning effort "none"; ask for the
+            // token count at the end of a stream (for the speed shown).
+            if (thinking === false) json.reasoning_effort = 'none';
+            if (json.stream) json.stream_options = { include_usage: true };
+          }
           body = Buffer.from(JSON.stringify(json));
         } catch {
           /* not JSON: passed on as it is */
         }
       }
       const out = http.request(
-        `${target.base}${req.url}`,
+        `${target.base}${target.prefix || ''}${req.url}`,
         { method: req.method, headers: { 'Content-Type': 'application/json', 'Content-Length': body.length } },
         (up) => {
           res.writeHead(up.statusCode || 502, { ...cors, 'Content-Type': up.headers['content-type'] || 'application/json', 'Cache-Control': 'no-cache' });
-          up.pipe(res);
+          if (target.prefix && /event-stream/.test(up.headers['content-type'] || '')) withTimings(up, res);
+          else up.pipe(res);
         },
       );
       out.on('error', (err) => {

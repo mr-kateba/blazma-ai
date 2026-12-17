@@ -20,6 +20,19 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.on('engines:progress', listener);
       return () => ipcRenderer.removeListener('engines:progress', listener);
     },
+    magnitudeStatus: () => ipcRenderer.invoke('magnitude:status'),
+    magnitudeEnable: (on) => ipcRenderer.invoke('magnitude:enable', Boolean(on)),
+    magnitudePull: (id) => ipcRenderer.invoke('magnitude:pull', String(id)),
+    magnitudeCancel: (id) => ipcRenderer.invoke('magnitude:cancel', String(id)),
+    magnitudeRemove: (id) => ipcRenderer.invoke('magnitude:remove', String(id)),
+    magnitudeUse: (id) => ipcRenderer.invoke('magnitude:use', String(id)),
+    magnitudeLogs: () => ipcRenderer.invoke('magnitude:logs'),
+    magnitudeSetPort: (port) => ipcRenderer.invoke('magnitude:setPort', Number(port)),
+    onMagnitudeProgress(cb) {
+      const listener = (_e, p) => cb(p);
+      ipcRenderer.on('magnitude:progress', listener);
+      return () => ipcRenderer.removeListener('magnitude:progress', listener);
+    },
     modelsList: () => ipcRenderer.invoke('models:list'),
     modelsUse: (id) => ipcRenderer.invoke('models:use', String(id)),
     modelsDelete: (id) => ipcRenderer.invoke('models:delete', String(id)),

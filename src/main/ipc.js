@@ -176,6 +176,81 @@ function registerIpc({ setup, monitor, getWindow }) {
   );
   handle('engines:remove', (kind) => wrap(() => require('./engine').removeEngine(String(kind))));
 
+  // Magnitude (magnitude.js): the switch, its models and its log.
+  const magnitude = require('./magnitude');
+  const sendMag = (p) => {
+    const w = getWindow();
+    if (w && !w.isDestroyed()) w.webContents.send('magnitude:progress', p);
+  };
+  const magStatus = async () => {
+    const s = settings.get();
+    const list = s.magnitudeEnabled ? await setup.magnitudeList().catch(() => ({ running: false, models: setup.magnitudeModels })) : { running: false, models: setup.magnitudeModels };
+    const free = await magnitude.freeBytes(magnitude.root()).catch(() => 0);
+    const rec = magnitude.pickRecommended(list.models || [], free);
+    const active = String(setup.state.modelId || '').startsWith('ext:magnitude:') ? setup.state.modelId.slice(14) : null;
+    return {
+      enabled: s.magnitudeEnabled,
+      version: magnitude.installedVersion(),
+      state: setup.mag.state,
+      port: setup.mag.port,
+      portSetting: s.magnitudePort,
+      hardware: setup.mag.hardware || null,
+      freeDisk: free,
+      freeRamMB: Math.round(require('node:os').freemem() / 1048576),
+      folder: magnitude.root(),
+      initializing: Boolean(list.initializing),
+      models: list.models || [],
+      recommendedId: rec ? rec.id : null,
+      active,
+    };
+  };
+  handle('magnitude:status', () => wrap(magStatus));
+  handle('magnitude:enable', (on) =>
+    wrap(async () => {
+      if (!on) {
+        settings.update({ magnitudeEnabled: false });
+        await setup.magnitudeOff();
+        return magStatus();
+      }
+      settings.update({ magnitudeEnabled: true });
+      await setup.ensureMagnitude({ onProgress: sendMag });
+      sendMag(null);
+      return magStatus();
+    }),
+  );
+  handle('magnitude:pull', (id) =>
+    wrap(async () => {
+      const mid = String(id);
+      const m = setup.magnitudeModels.find((x) => x.id === mid);
+      const free = await magnitude.freeBytes(magnitude.root());
+      if (m && m.sizeBytes && free < m.sizeBytes + 2 * 2 ** 30) throw new AppError('disk-full', `need ${m.sizeBytes} bytes`);
+      await setup.ensureMagnitude({ onProgress: sendMag });
+      return magnitude.cli(['models', 'pull', mid], { port: setup.mag.port });
+    }),
+  );
+  handle('magnitude:cancel', (id) => wrap(() => magnitude.cli(['models', 'cancel', String(id)], { port: setup.mag.port })));
+  handle('magnitude:remove', (id) =>
+    wrap(async () => {
+      const mid = String(id);
+      if (setup.state.modelId === `ext:magnitude:${mid}`) throw new AppError('model-in-use');
+      await magnitude.cli(['models', 'rm', mid], { port: setup.mag.port });
+      return setup.magnitudeList();
+    }),
+  );
+  handle('magnitude:use', (id) => {
+    setup.start(`ext:magnitude:${String(id)}`);
+    return { ok: true };
+  });
+  handle('magnitude:logs', () => ({ ok: true, result: setup.mag.logTail(300) }));
+  handle('magnitude:setPort', (port) =>
+    wrap(async () => {
+      const p = Number(port) || 0;
+      if (p !== 0 && !(Number.isInteger(p) && p >= 1024 && p <= 65535)) throw new AppError('invalid-port', String(port));
+      settings.update({ magnitudePort: p });
+      return magStatus();
+    }),
+  );
+
   // Models page.
   handle('models:list', () => setup.refreshModels());
   handle('models:use', (id) => setup.start(String(id)));
